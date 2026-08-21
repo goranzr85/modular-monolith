@@ -19,7 +19,7 @@ namespace Modular.Orders.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Orders")
-                .HasAnnotation("ProductVersion", "9.0.19")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -42,6 +42,9 @@ namespace Modular.Orders.Migrations
 
                     b.Property<DateTime?>("ProcessedOnUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TraceParent")
+                        .HasColumnType("text");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -135,7 +138,7 @@ namespace Modular.Orders.Migrations
                     b.Property<long>("Quantity")
                         .HasColumnType("bigint");
 
-                    b.ComplexProperty<Dictionary<string, object>>("ShippedStatus", "Modular.Orders.UseCases.Orders.Models.OrderItem.ShippedStatus#ProductShippedStatus", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ShippedStatus", "Modular.Orders.UseCases.Orders.Models.OrderItem.ShippedStatus#ProductShippedStatus", b1 =>
                         {
                             b1.IsRequired();
 

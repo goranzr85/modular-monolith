@@ -19,7 +19,7 @@ namespace Modular.Customers.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Users")
-                .HasAnnotation("ProductVersion", "9.0.19")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -45,6 +45,10 @@ namespace Modular.Customers.Migrations
                     b.Property<DateTime?>("ProcessedOnUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("TraceParent")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -61,7 +65,7 @@ namespace Modular.Customers.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.ComplexProperty<Dictionary<string, object>>("Address", "Modular.Customers.Models.Customer.Address#Address", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Address", "Modular.Customers.Models.Customer.Address#Address", b1 =>
                         {
                             b1.IsRequired();
 
@@ -90,7 +94,7 @@ namespace Modular.Customers.Migrations
                                 .HasColumnName("Zip");
                         });
 
-                    b.ComplexProperty<Dictionary<string, object>>("Contact", "Modular.Customers.Models.Customer.Contact#Contact", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Contact", "Modular.Customers.Models.Customer.Contact#Contact", b1 =>
                         {
                             b1.IsRequired();
 
@@ -111,7 +115,7 @@ namespace Modular.Customers.Migrations
                                 .HasColumnName("PrimaryContactType");
                         });
 
-                    b.ComplexProperty<Dictionary<string, object>>("FullName", "Modular.Customers.Models.Customer.FullName#FullName", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "FullName", "Modular.Customers.Models.Customer.FullName#FullName", b1 =>
                         {
                             b1.IsRequired();
 
@@ -133,7 +137,7 @@ namespace Modular.Customers.Migrations
                                 .HasColumnName("MiddleName");
                         });
 
-                    b.ComplexProperty<Dictionary<string, object>>("ShippingAddress", "Modular.Customers.Models.Customer.ShippingAddress#Address", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ShippingAddress", "Modular.Customers.Models.Customer.ShippingAddress#Address", b1 =>
                         {
                             b1.IsRequired();
 
