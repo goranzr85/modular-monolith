@@ -31,6 +31,7 @@ public sealed class ProcessPaymentHandlerTests : IAsyncLifetime
             .AddLogging()
             .AddSingleton(_connection)
             .AddSingleton<IIntegrationEventPublisher, RabbitMqIntegrationEventPublisher>()
+            .AddSingleton<IPaymentGatewayClient, SucceedingPaymentGatewayClient>()
             .AddPaymentsConsumers()
             .BuildServiceProvider(true);
 
@@ -71,9 +72,8 @@ public sealed class ProcessPaymentHandlerTests : IAsyncLifetime
     [Fact]
     public async Task Consume_WithZeroTotalAmount_StillPublishesPaymentProcessed()
     {
-        // Documents current behavior: ProcessPaymentHandler has no payment logic at all (see the
-        // "process payment logic here" comment) - it unconditionally publishes success regardless of
-        // amount, customer, or any real payment outcome.
+        // ProcessPaymentHandler does not validate the amount itself: the outcome is decided by the gateway,
+        // so a zero amount still publishes success when the gateway accepts the charge.
         Guid orderId = Guid.NewGuid();
 
         await using PublishedMessageListener<PaymentProcessedIntegrationEvent> listener =

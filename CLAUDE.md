@@ -4,22 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-A learning/reference project demonstrating a **modular monolith** architecture in .NET 8: asynchronous
-inter-module communication via an outbox + message bus, event sourcing (in the Warehouse module), Aspire
-for local orchestration, Keycloak-based RBAC, and Redis caching. See `README.md` for the full feature list
-and the "still to be implemented" list (integration tests, CI/CD, architecture tests, OpenTelemetry,
-structured logging, static analysis — none of these exist yet, so don't assume they do).
+A learning/reference project demonstrating a **modular monolith** architecture in .NET 10 with an Angular 22
+client: asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Warehouse
+module), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
+layer. See `README.md` for the feature list and the roadmap (frontend unit tests, architecture tests and
+Serilog do not exist yet, so don't assume they do).
 
 ## Commands
 
 - Build: `dotnet build modular-monolith.sln`
-- Run the whole system (API + Postgres + RabbitMQ + Keycloak via Aspire): `dotnet run --project src/modular-monolith.AppHost`
+- Run the whole system (API + Angular client + Postgres + RabbitMQ + Keycloak via Aspire; needs Docker): `dotnet run --project src/modular-monolith.AppHost`
 - Run the API only (needs Postgres/RabbitMQ/Keycloak reachable via the connection strings/config it expects): `dotnet run --project src/Modular.WebApi`
-- There are **no test projects in the solution yet** (the `.sln` has an empty `test` solution folder reserved for them). Don't invent `dotnet test` instructions or assume test coverage exists for a module until you've checked.
+- Run all tests (needs Docker, they use Testcontainers): `dotnet test modular-monolith.sln`
+- Run one module's tests: `dotnet test test/Modular.<Module>.IntegrationTests`
+- Client (from `client/`): `npm install`, `npm start`, `npm run build`. There are no frontend tests (`*.spec.ts`) yet.
+- Local ports come from the committed `Properties/launchSettings.json` files. The API must stay on `https://localhost:7089`, because the client's `environment.development.ts` and the Keycloak realm export depend on it.
 - EF Core migrations are per-module (see Persistence below), e.g. from a module's project directory:
   `dotnet ef migrations add <Name> --project src/Catalog/Modular.Catalog --startup-project src/Modular.WebApi`
 - Package versions are centrally managed in `Directory.Packages.props` (`ManagePackageVersionsCentrally`) — add a `<PackageVersion>` there, then reference the package (no version) in the `.csproj`.
-- Shared build settings (TargetFramework net8.0, Nullable/ImplicitUsings enabled, SonarAnalyzer) live in `Directory.Build.props` and apply to every project automatically.
+- Shared build settings (TargetFramework net10.0, Nullable/ImplicitUsings enabled, SonarAnalyzer) live in `Directory.Build.props` and apply to every project automatically.
 
 ## Architecture
 
@@ -29,11 +32,11 @@ Each business capability is a top-level folder under `src/` (Catalog, Customers,
 Warehouse, Notifications), plus `Common` for cross-cutting code. Within a module you'll typically find
 some subset of:
 
-- `Modular.<Module>` — the core module: domain models, `UseCases/` (one folder per use case, MediatR
-  command/handler + FluentValidation validator + Carter endpoint, colocated in the same file or folder),
+- `Modular.<Module>` — the core module: domain models, `UseCases/` (one folder per use case: command,
+  handler, Carter endpoint and, where needed, a FluentValidation validator, colocated in the same file or folder),
   `Authorization/Permissions.cs`, `Errors/`, `Migrations/`, and the module's own `DbContext`.
 - `Modular.<Module>.Infrastructure` — background jobs (Quartz) and the domain→integration event converter
-  for that module. Not every module has one (Warehouse and Payments don't; Catalog, Orders, Notifications do).
+  for that module. Warehouse and Payments don't have one; Catalog, Customers, Orders and Notifications do.
 - `Modular.<Module>.IntegrationEvents` (or `Modular.<Module>Integrations` — naming isn't fully consistent
   across modules, check the actual `.csproj` name) — the public contracts (`IIntegrationEvent` records)
   that other modules are allowed to reference. This is the only piece of a module another module should
@@ -41,30 +44,34 @@ some subset of:
 
 `Modular.WebApi` is the single deployable host: it references every module's registration extension
 (`RegisterCatalogModule`, `RegisterOrderModule`, `AddWarehouse`, `RegisterNotificationsModule`,
-`RegisterCustomerModule`) and wires them up in `Program.cs`. There is no per-module API process — module
+`RegisterCustomerModule`, `RegisterPaymentsModule`) and wires them up in `Program.cs`. There is no per-module API process — module
 boundaries are enforced by project references and code organization, not by deployment.
 
 `modular-monolith.AppHost` is the Aspire orchestrator (`AppHost.cs`) that spins up Postgres, RabbitMQ, and
-Keycloak (with a bind-mounted realm export under `keycloak-config/`) and runs `Modular.WebApi` against
-them for local dev.
+Keycloak (with a bind-mounted realm export under `keycloak-config/`) and runs `Modular.WebApi` and the
+Angular client against them for local dev.
+
+`client/` is the Angular operator console; read `client/README.md` before changing it.
 
 ### Use case pattern
 
 Endpoints are Carter modules (`ICarterModule`) mapped in one file per use case, e.g.
 `UseCases/Change/ChangeProductEndpoint.cs`. The handler pattern is consistent:
 
-1. Endpoint maps an HTTP route, builds a MediatR command from the request DTO, sends it via `ISender`,
-   and converts the `ErrorOr<T>` result to an `IResult` with `.ToResult(...)` (see
-   `Modular.Common.ErrorOrExtensions`) — errors map to Problem Details (400/404/500 by `ErrorType`).
+1. Endpoint maps an HTTP route, builds a command from the request DTO, calls the injected
+   `<UseCase>CommandHandler.Handle(...)` directly (no MediatR or other mediator), and converts the `ErrorOr<T>` result to an `IResult` with `.ToResult(...)` (see
+   `Modular.Common.ErrorOrExtensions`) — errors map to Problem Details (400/404/409/500 by `ErrorType`).
 2. Command + validator + handler usually live together in one file named after the use case (e.g.
    `ChangeProductCommand.cs` contains the validator, the `internal sealed record` command, and the
-   handler). Handlers talk directly to the module's `DbContext`.
+   handler). Handlers talk directly to the module's `DbContext`, call their validator themselves, and are
+   registered in the module's `ServiceRegistration.cs`; a new handler must be added there.
 3. Endpoints require permission via `RequireAuthorization(policy => policy.RequirePermission(Permissions.X))`,
    where `Permissions` is a per-module static class of `"module:action"` strings.
 
 ### Domain events → integration events (outbox pattern)
 
-Modules using EF Core (Catalog, Orders, Notifications, Customers) follow an outbox flow:
+Catalog, Customers and Orders follow an outbox flow (Notifications has an inbox instead:
+`ProcessInboxMessagesJob`):
 
 1. Aggregate roots derive from `Modular.Common.AggregateRoot` and call `RaiseEvent(IDomainEvent)`.
 2. `EventsToOutboxMessagesInterceptors` (an EF `SaveChangesInterceptor`, registered per-`DbContext`) runs
@@ -92,6 +99,10 @@ Orders' outbox job is the exception to the converter step: it publishes its raw 
 several of its own domain-event types are consumed back within the Orders module itself (e.g.
 `OrderCreatedEventHandler`, `OrderItemAddedEventHandler`) rather than exposed as a separate public contract.
 
+**Known gap:** the Orders outbox job is not registered in `Modular.WebApi/Program.cs`, so the host does not
+publish Orders' outbox messages. Its registration method is also misnamed `RegisterCatalogsBackgroundJobs`
+(in `Modular.Orders.Infrastructure`), and its job key is `CatalogProcessOutboxMessagesJob`.
+
 When adding a new domain event that should cross module boundaries: add the domain event, add its public
 integration event record in `Modular.<Module>.IntegrationEvents`, and add a case to that module's
 `DomainToIntegrationEventConverter` — the outbox job throws `InvalidOperationException` for unmapped event
@@ -106,6 +117,18 @@ sourcing (`AddWarehouseConsumers` configures `AddMarten` with `StreamIdentity.As
 `DatabaseSchemaName` of `"Warehouse"`), publishing through `IntegrationEventPublisher` subscribed to Marten
 projections instead of the outbox/Quartz pattern used elsewhere. Don't assume Catalog/Orders conventions
 (outbox table, `ProcessOutboxMessagesJob`) apply here.
+
+### Payments
+
+`ProcessPaymentHandler` consumes `ProcessPayment`, charges through `IPaymentGatewayClient` (Stripe in the
+host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedIntegrationEvent` or
+`PaymentFailedIntegrationEvent`. Tests must register a fake gateway so they never call Stripe.
+
+### Testing
+
+`test/` has one xUnit integration test project per module. They call handlers and consumers directly against
+real Postgres/RabbitMQ containers; there are no HTTP-level tests. `.github/workflows/pr-build-test.yml`
+builds and tests every pull request to `main`.
 
 ### Authorization
 
