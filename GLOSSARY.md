@@ -78,6 +78,10 @@ _Avoid_: Rejected, expired, failed
 The moment by which an order must be paid, 30 minutes after its stock is reserved.
 _Avoid_: Timeout, expiry
 
+**Payment attempt**:
+One try by a customer to pay for an order. An order has at most one in progress.
+_Avoid_: Transaction, charge
+
 **Cancellation reason**:
 Why an order was canceled: out of stock, payment expired, canceled by customer, or canceled by operator.
 
