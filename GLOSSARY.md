@@ -32,13 +32,23 @@ _Avoid_: Purchase, cart
 To turn a cart into an order.
 _Avoid_: Submit, create
 
+**Shipment**:
+The sending of a whole order, confirmed by an operator.
+_Avoid_: Delivery, dispatch
+
+### Stock
+
+**On hand**:
+The quantity of a product physically in the warehouse.
+_Avoid_: Stock quantity, total
+
 **Reservation**:
 Stock set aside for one order until that order is shipped or canceled.
 _Avoid_: Allocation, hold
 
-**Shipment**:
-The sending of a whole order, confirmed by an operator.
-_Avoid_: Delivery, dispatch
+**Available**:
+The quantity on hand that is not reserved, and so can still be sold.
+_Avoid_: Free stock, in stock
 
 ### Order states
 
