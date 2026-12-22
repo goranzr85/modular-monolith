@@ -11,12 +11,22 @@ Anyone browsing the storefront, with or without an account.
 _Avoid_: Visitor, guest, user
 
 **Customer**:
-A person with an account, in whose name orders are placed.
+A person with an account who has given the details needed for an order. A shopper becomes one at their first checkout.
 _Avoid_: Client, buyer, user
 
 **Operator**:
 A member of staff who works in the operator console.
 _Avoid_: Admin, employee, user
+
+### Places
+
+**Storefront**:
+The public part of the shop, where shoppers browse, order and pay.
+_Avoid_: Shop front, website, client
+
+**Operator console**:
+The part of the shop where operators manage products and stock and ship orders.
+_Avoid_: Admin panel, back office
 
 ### Ordering
 
@@ -27,6 +37,14 @@ _Avoid_: Basket, draft order, pending order
 **Order**:
 A customer's binding purchase, with its items, quantities and prices fixed when it is placed.
 _Avoid_: Purchase, cart
+
+**Order number**:
+The short form of an order's id that people read and search by. Two orders can share one.
+_Avoid_: Reference, order code
+
+**Recipient**:
+The person an order is addressed to, who may be someone other than the customer.
+_Avoid_: Addressee, receiver
 
 **Place**:
 To turn a cart into an order.
@@ -49,6 +67,10 @@ _Avoid_: Allocation, hold
 **Available**:
 The quantity on hand that is not reserved, and so can still be sold.
 _Avoid_: Free stock, in stock
+
+**Stock label**:
+What a shopper sees instead of a quantity: in stock, only a few left (5 or fewer available), or out of stock.
+_Avoid_: Availability status, stock level
 
 ### Order states
 

@@ -76,6 +76,8 @@ The same build and tests run in GitHub Actions for every pull request to `main`.
 
 ## Roadmap
 
+The plan for finishing the shop, with every decision and the order of work, is in [`docs/spec.md`](docs/spec.md).
+
 * [ ] Frontend unit tests
-* [ ] Architectural boundary enforcement using **NetArchTest**
+* [ ] Architectural boundary enforcement using **ArchUnitNET**
 * [ ] Structured logging via **Serilog**
