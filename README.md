@@ -1,56 +1,81 @@
-# Scalable Modular Monolith & Event-Driven Backend (.NET)
+# Modular Monolith & Event-Driven Backend (.NET + Angular)
 
-A production-ready reference architecture demonstrating how to build a **fault-tolerant Modular Monolith** in .NET. Designed for systems that require strict data consistency, clear domain boundaries, and zero-data-loss asynchronous messaging without the operational overhead of premature microservices.
+A reference project showing how to build a **modular monolith** in .NET: clear domain boundaries, reliable asynchronous messaging between modules and an Angular client, without the operational overhead of premature microservices.
 
 ## Architecture Overview
 
 ```mermaid
 flowchart LR
-    Client[Client App] -->|JWT / OIDC| Keycloak[Keycloak RBAC]
-    Client -->|REST API| API[ASP.NET Core Host]
+    Client[Angular Client] -->|OIDC login| Keycloak[Keycloak]
+    Client -->|REST + JWT| API[ASP.NET Core Host]
 
     subgraph Modular Monolith
         API --> ModA[Module A]
-        ModA -->|Transactional Write| DB[(Database + Outbox)]
-        DB -->|Background Relay| Bus[Async Event Bus]
+        ModA -->|Transactional write| DB[(PostgreSQL + Outbox)]
+        DB -->|Background relay| Bus[RabbitMQ]
         Bus --> ModB[Module B]
-        ModB <-->|Cache-Aside| Redis[(Redis Cache)]
     end
 ```
 
+**Modules:** Catalog, Customers, Orders, Payments, Warehouse and Notifications. All run in a single host (`Modular.WebApi`). They share one PostgreSQL database.
+
 ## Key Architectural Highlights
 
-* **Zero-Data-Loss Messaging (Outbox Pattern):** Guarantees atomic persistence of domain state and integration events within the same database transaction, preventing message loss during service interruptions.
-* **Event Sourcing & Auditability:** Captures state transitions as an immutable sequence of domain events, providing full audit trails and deterministic state reconstruction.
-* **Strict Module Isolation:** Enforces clear domain boundaries with asynchronous inter-module communication, keeping the codebase maintainable and ready for future microservice extraction if needed.
-* **Security & Access Control:** Integrated **Keycloak** authentication with Role-Based Access Control (**RBAC**).
-* **High-Throughput Caching:** Distributed caching layer powered by **Redis** to minimize database load on read-heavy endpoints.
-* **Cloud-Native Orchestration:** Local development, service discovery, and telemetry orchestrated via **.NET Aspire**.
+* **Outbox pattern:** domain state and events are saved in the same database transaction, then published to RabbitMQ by a background job with retries.
+* **Event sourcing:** the Warehouse module stores stock changes as an event stream with **Marten**.
+* **Module isolation:** modules communicate asynchronously through public integration events.
+* **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
+* **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
+* **Payments:** the Payments module charges through **Stripe** test payment methods.
+* **Observability:** **OpenTelemetry** tracing and metrics, with trace context propagated across the outbox and message broker.
+* **Local orchestration:** **.NET Aspire** starts the API, client, PostgreSQL, RabbitMQ and Keycloak together.
 
 ## Tech Stack
 
-* **Core:** .NET / ASP.NET Core, C#
-* **Architecture:** Modular Monolith, Event Sourcing, Outbox Pattern, CQRS
-* **Data & Caching:** Relational DB, Redis
-* **Identity & Security:** Keycloak (OIDC / RBAC)
-* **DevOps & Tooling:** .NET Aspire, Docker Compose, GitHub Actions, Central Package Management (`Directory.Packages.props`)
+* **Backend:** .NET 10, ASP.NET Core, Carter, EF Core, Marten, FluentValidation, ErrorOr, Quartz
+* **Frontend:** Angular 22, Tailwind CSS (see [`client/README.md`](client/README.md))
+* **Data & Messaging:** PostgreSQL, RabbitMQ
+* **Identity:** Keycloak (OIDC)
+* **Testing:** xUnit, Testcontainers
+* **Tooling:** .NET Aspire, GitHub Actions, Central Package Management (`Directory.Packages.props`)
 
 ## Getting Started
 
+**Prerequisites:** .NET 10 SDK (see `global.json`), Node.js with npm, and Docker running.
+
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/goranzr85/modular-monolith.git
    cd modular-monolith
    ```
-2. **Run with .NET Aspire:**
-   Ensure Docker Desktop is running (required for Redis and Keycloak containers), then start the AppHost project:
+2. **Install the client dependencies:**
    ```bash
-   dotnet run --project src/ModularMonolith.AppHost
+   npm install --prefix client
    ```
+3. **Set a Stripe test secret key** (needed only to process payments):
+   ```bash
+   dotnet user-secrets set "Stripe:SecretKey" "<your Stripe test key>" --project src/Modular.WebApi
+   ```
+4. **Run everything with .NET Aspire:**
+   ```bash
+   dotnet run --project src/modular-monolith.AppHost
+   ```
+5. **Configure Keycloak once** so the client can log in: follow [One-time setup: Keycloak](client/README.md#one-time-setup-keycloak).
+
+The client runs on port 4200. Database migrations are applied when the API starts.
+
+## Running the Tests
+
+The integration tests start their own containers, so Docker must be running:
+
+```bash
+dotnet test modular-monolith.sln
+```
+
+The same build and tests run in GitHub Actions for every pull request to `main`.
 
 ## Roadmap
 
-* [ ] Automated integration testing suite with **Testcontainers** and **WireMock**
+* [ ] Frontend unit tests
 * [ ] Architectural boundary enforcement using **NetArchTest**
-* [ ] End-to-end distributed tracing with **OpenTelemetry** and structured logging via **Serilog**
-* [ ] Automated static code analysis in CI pipeline
+* [ ] Structured logging via **Serilog**
