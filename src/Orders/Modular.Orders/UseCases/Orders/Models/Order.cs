@@ -131,7 +131,7 @@ public sealed class Order : AggregateRoot
 
         if (existingOrderItem is null)
         {
-            return OrderErrors.ProductNotPlacedForRemoval(Id, productId);
+            return OrderErrors.ProductIsNotPlaced(Id, productId);
         }
 
         Items.Remove(existingOrderItem);
