@@ -17,18 +17,13 @@ README covers the frontend itself.
   endpoint of its own; the API's `resource_access.eshop-public.roles` claim
   *is* the permission model, and this app reads the same claim client-side
 
-## One-time setup: Keycloak
+## Signing in
 
 The realm export at `../src/modular-monolith.AppHost/keycloak-config/eshop-realm-export.json`
-only allows the API's own dev origin. Before this app can log in:
-
-1. In the Keycloak admin console, open the `eshop-public` client → **Settings**.
-2. Add `http://localhost:4200/*` to **Valid Redirect URIs** and `http://localhost:4200` to **Web Origins**.
-3. Under **Roles**, create one client role per permission string this app checks
-   (see `src/app/core/auth/permissions.ts`) — e.g. `catalog:create`,
-   `order:update`, `warehouse:update`, etc. — and assign them to test users.
-   These aren't in the seed realm export; RBAC won't do anything meaningful
-   until they exist.
+holds the redirect URI for port 4200, the permission roles and two users, so
+no setup in the Keycloak admin pages is needed. Sign in as `operator`
+(password `operator`) for the console, or `shopper` (password `shopper`) for
+an account without any operator area.
 
 ## Running
 

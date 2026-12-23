@@ -11,16 +11,19 @@ export const routes: Routes = [
   {
     path: 'catalog',
     canActivate: [authGuard],
+    data: { permission: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
     loadChildren: () => import('./features/catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
   },
   {
     path: 'customers',
     canActivate: [authGuard],
+    data: { permission: [PERMISSIONS.customer.view, PERMISSIONS.customer.create, PERMISSIONS.customer.update] },
     loadChildren: () => import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
   },
   {
     path: 'orders',
     canActivate: [authGuard],
+    data: { permission: [PERMISSIONS.order.create, PERMISSIONS.order.update] },
     loadChildren: () => import('./features/orders/orders.routes').then((m) => m.ORDERS_ROUTES),
   },
   {

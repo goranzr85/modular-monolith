@@ -73,6 +73,6 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
-    await this.keycloak.logout({ redirectUri: window.location.origin + '/login' });
+    await this.keycloak.logout({ redirectUri: window.location.origin + '/' });
   }
 }
