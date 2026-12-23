@@ -1,10 +1,10 @@
 ﻿var builder = DistributedApplication.CreateBuilder(args);
 
+bool isE2E = builder.Configuration["E2E"] == "true";
+
 var keycloak = builder.AddKeycloak("keycloak", 8080)
     .WithRealmImport("./keycloak-config")
-    .WithDataVolume()
-    .WithExternalHttpEndpoints()
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithExternalHttpEndpoints();
 
 var username = builder.AddParameter(
     name: "postgres-username",
@@ -17,13 +17,9 @@ var password = builder.AddParameter(
     secret: true);
 
 var postgres = builder
-    .AddPostgres("postgres-db", username, password)
-    .WithPgAdmin(c => c.WithLifetime(ContainerLifetime.Persistent))
-    .WithLifetime(ContainerLifetime.Persistent);
+    .AddPostgres("postgres-db", username, password);
 
-var postgresDb = postgres
-    .WithDataVolume()
-    .AddDatabase("eshop");
+var postgresDb = postgres.AddDatabase("eshop");
 
 var rabbitMqUsername = builder.AddParameter(
     name: "rabbitmq-username",
@@ -36,9 +32,7 @@ var rabbitMqPassword = builder.AddParameter(
     secret: true);
 
 var rabbitmq = builder.AddRabbitMQ("rabbitmq", rabbitMqUsername, rabbitMqPassword)
-    .WithDataVolume()
-    .WithManagementPlugin()
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithManagementPlugin();
 
 var webapi = builder.AddProject<Projects.Modular_WebApi>("modular-webapi")
     .WithReference(postgresDb)
@@ -47,6 +41,24 @@ var webapi = builder.AddProject<Projects.Modular_WebApi>("modular-webapi")
     .WaitFor(rabbitmq)
     .WithReference(keycloak)
     .WaitFor(keycloak);
+
+if (isE2E)
+{
+    webapi.WithHttpHealthCheck("/health", endpointName: "https");
+}
+else
+{
+    keycloak.WithLifetime(ContainerLifetime.Persistent);
+
+    postgres
+        .WithDataVolume()
+        .WithPgAdmin(c => c.WithLifetime(ContainerLifetime.Persistent))
+        .WithLifetime(ContainerLifetime.Persistent);
+
+    rabbitmq
+        .WithDataVolume()
+        .WithLifetime(ContainerLifetime.Persistent);
+}
 
 builder.AddJavaScriptApp("eshop-client", "../../client")
     .WithRunScript("start")

@@ -17,7 +17,8 @@ Serilog do not exist yet, so don't assume they do).
 - Run the API only (needs Postgres/RabbitMQ/Keycloak reachable via the connection strings/config it expects): `dotnet run --project src/Modular.WebApi`
 - Run all tests (needs Docker, they use Testcontainers): `dotnet test modular-monolith.sln`
 - Run one module's tests: `dotnet test test/Modular.<Module>.IntegrationTests`
-- Client (from `client/`): `npm install`, `npm start`, `npm run build`. There are no frontend tests (`*.spec.ts`) yet.
+- Client (from `client/`): `npm install`, `npm start`, `npm run build`. There are no frontend unit tests yet.
+- End-to-end tests (from `e2e/`, needs Docker and `npm install` in `client/`): `npm install`, `npx playwright install chromium`, `npm test`. They start the AppHost with `--E2E=true`.
 - Local ports come from the committed `Properties/launchSettings.json` files. The API must stay on `https://localhost:7089`, because the client's `environment.development.ts` and the Keycloak realm export depend on it.
 - EF Core migrations are per-module (see Persistence below), e.g. from a module's project directory:
   `dotnet ef migrations add <Name> --project src/Catalog/Modular.Catalog --startup-project src/Modular.WebApi`
@@ -128,9 +129,11 @@ host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedInteg
 
 `test/` has one xUnit integration test project per module. They call handlers and consumers directly against
 real Postgres/RabbitMQ containers; there are no HTTP-level tests. `.github/workflows/pr-build-test.yml`
-builds and tests every pull request to `main`.
+builds and tests every pull request to `main`, builds the client and runs the Playwright tests in `e2e/`.
 
 ### Authorization
+
+The realm export holds the users `operator` and `shopper` (password equals the username) and the realm roles of the same names, which group the client roles. Keycloak has no data volume, so the export is the only lasting source of the realm.
 
 Keycloak issues JWTs; `KeycloakRolesClaimsTransformation` (`Modular.Authorization`) reads the
 `resource_access` claim for the `eshop-public` client and maps its `roles` into

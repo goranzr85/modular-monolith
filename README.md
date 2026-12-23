@@ -60,9 +60,20 @@ flowchart LR
    ```bash
    dotnet run --project src/modular-monolith.AppHost
    ```
-5. **Configure Keycloak once** so the client can log in: follow [One-time setup: Keycloak](client/README.md#one-time-setup-keycloak).
-
 The client runs on port 4200. Database migrations are applied when the API starts.
+
+The client and the API use HTTPS, so trust the .NET development certificate once: `dotnet dev-certs https --trust`.
+
+### Signing in
+
+The Keycloak realm is imported from the repository with two local development users:
+
+| User | Password | Can use |
+|---|---|---|
+| `operator` | `operator` | The operator console |
+| `shopper` | `shopper` | No operator area |
+
+Keycloak keeps no data volume, so a changed realm export is imported the next time the AppHost starts. A `keycloak-data` volume left from an earlier version is no longer used and can be removed with `docker volume rm`.
 
 ## Running the Tests
 
@@ -72,7 +83,17 @@ The integration tests start their own containers, so Docker must be running:
 dotnet test modular-monolith.sln
 ```
 
-The same build and tests run in GitHub Actions for every pull request to `main`.
+The end-to-end tests use Playwright. They start the whole system themselves with `--E2E=true`, without volumes or persistent containers, so stop a running AppHost first:
+
+```bash
+npm install --prefix client
+cd e2e
+npm install
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions runs the build and tests, the client build and the end-to-end tests for every pull request to `main`.
 
 ## Roadmap
 

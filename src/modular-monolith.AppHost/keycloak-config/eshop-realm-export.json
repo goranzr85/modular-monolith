@@ -73,7 +73,8 @@
         "composites": {
           "realm": [
             "offline_access",
-            "uma_authorization"
+            "uma_authorization",
+            "shopper"
           ],
           "client": {
             "account": [
@@ -85,10 +86,50 @@
         "clientRole": false,
         "containerId": "5106f140-b721-4420-b607-5282fb2d2149",
         "attributes": {}
+      },
+      {
+        "name": "shopper",
+        "composite": true,
+        "composites": {
+          "client": {
+            "eshop-public": [
+              "customer:own",
+              "order:place",
+              "order:own",
+              "payment:own"
+            ]
+          }
+        },
+        "clientRole": false,
+        "containerId": "5106f140-b721-4420-b607-5282fb2d2149"
+      },
+      {
+        "name": "operator",
+        "composite": true,
+        "composites": {
+          "client": {
+            "eshop-public": [
+              "catalog:create",
+              "catalog:update",
+              "customer:view",
+              "order:view",
+              "order:ship",
+              "order:cancel",
+              "payment:view",
+              "warehouse:view",
+              "warehouse:update",
+              "customer:create",
+              "customer:update",
+              "order:create",
+              "order:update"
+            ]
+          }
+        },
+        "clientRole": false,
+        "containerId": "5106f140-b721-4420-b607-5282fb2d2149"
       }
     ],
     "client": {
-      "eshop-confidential": [],
       "realm-management": [
         {
           "id": "5d15e45a-7134-4ab3-a233-629756e6d9b1",
@@ -301,7 +342,110 @@
           "attributes": {}
         }
       ],
-      "eshop-public": [],
+      "eshop-public": [
+        {
+          "name": "customer:own",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:place",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:own",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "payment:own",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "catalog:create",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "catalog:update",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "customer:view",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:view",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:ship",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:cancel",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "payment:view",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "warehouse:view",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "warehouse:update",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "customer:create",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "customer:update",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:create",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        },
+        {
+          "name": "order:update",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
+        }
+      ],
       "security-admin-console": [],
       "admin-cli": [],
       "account-console": [],
@@ -462,20 +606,43 @@
   "webAuthnPolicyPasswordlessExtraOrigins": [],
   "users": [
     {
-      "id": "b9ff6b88-50a4-4245-b9a8-5d204f2e1488",
-      "username": "service-account-eshop-confidential",
-      "emailVerified": false,
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "shopper",
       "enabled": true,
-      "createdTimestamp": 1762272356464,
-      "totp": false,
-      "serviceAccountClientId": "eshop-confidential",
-      "disableableCredentialTypes": [],
-      "requiredActions": [],
+      "email": "shopper@example.test",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Shopper",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "shopper",
+          "temporary": false
+        }
+      ],
       "realmRoles": [
         "default-roles-eshop-realm"
+      ]
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222222",
+      "username": "operator",
+      "enabled": true,
+      "email": "operator@example.test",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Operator",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "operator",
+          "temporary": false
+        }
       ],
-      "notBefore": 0,
-      "groups": []
+      "realmRoles": [
+        "default-roles-eshop-realm",
+        "operator"
+      ]
     }
   ],
   "scopeMappings": [
@@ -746,66 +913,6 @@
       ]
     },
     {
-      "id": "26b171ec-4687-4d13-83b5-865b3cada8cd",
-      "clientId": "eshop-confidential",
-      "name": "eshop confidential client",
-      "description": "",
-      "rootUrl": "",
-      "adminUrl": "",
-      "baseUrl": "",
-      "surrogateAuthRequired": false,
-      "enabled": true,
-      "alwaysDisplayInConsole": false,
-      "clientAuthenticatorType": "client-secret",
-      "secret": "**********",
-      "redirectUris": [
-        "https://localhost:7089/*"
-      ],
-      "webOrigins": [
-        "https://localhost:7089"
-      ],
-      "notBefore": 0,
-      "bearerOnly": false,
-      "consentRequired": false,
-      "standardFlowEnabled": true,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
-      "serviceAccountsEnabled": true,
-      "publicClient": false,
-      "frontchannelLogout": true,
-      "protocol": "openid-connect",
-      "attributes": {
-        "realm_client": "false",
-        "oidc.ciba.grant.enabled": "false",
-        "client.secret.creation.time": "1762272356",
-        "backchannel.logout.session.required": "true",
-        "standard.token.exchange.enabled": "false",
-        "frontchannel.logout.session.required": "true",
-        "oauth2.device.authorization.grant.enabled": "false",
-        "display.on.consent.screen": "false",
-        "backchannel.logout.revoke.offline.tokens": "false"
-      },
-      "authenticationFlowBindingOverrides": {},
-      "fullScopeAllowed": true,
-      "nodeReRegistrationTimeout": -1,
-      "defaultClientScopes": [
-        "web-origins",
-        "service_account",
-        "acr",
-        "profile",
-        "roles",
-        "basic",
-        "email"
-      ],
-      "optionalClientScopes": [
-        "address",
-        "phone",
-        "offline_access",
-        "organization",
-        "microprofile-jwt"
-      ]
-    },
-    {
       "id": "045608af-4cd4-43da-9ba3-bd307a8b19a2",
       "clientId": "eshop-public",
       "name": "",
@@ -818,17 +925,19 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "https://localhost:7089/*"
+        "https://localhost:7089/*",
+        "http://localhost:4200/*"
       ],
       "webOrigins": [
-        "https://localhost:7089"
+        "https://localhost:7089",
+        "http://localhost:4200"
       ],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "publicClient": true,
       "frontchannelLogout": true,
