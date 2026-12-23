@@ -1,34 +1,8 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '../../core/guards/auth.guard';
-import { PERMISSIONS } from '../../core/auth/permissions';
-import { CustomerListComponent } from './customer-list/customer-list.component';
 import { CustomerDetailComponent } from './customer-detail/customer-detail.component';
-import { CustomerFormComponent } from './customer-form/customer-form.component';
+import { CustomerListComponent } from './customer-list/customer-list.component';
 
 export const CUSTOMERS_ROUTES: Routes = [
-  {
-    path: '',
-    component: CustomerListComponent,
-    canActivate: [authGuard],
-    data: { permission: PERMISSIONS.customer.view },
-  },
-  // Must precede ':id' — otherwise the router matches "new" as an :id value.
-  {
-    path: 'new',
-    component: CustomerFormComponent,
-    canActivate: [authGuard],
-    data: { permission: PERMISSIONS.customer.create },
-  },
-  {
-    path: ':id',
-    component: CustomerDetailComponent,
-    canActivate: [authGuard],
-    data: { permission: PERMISSIONS.customer.view },
-  },
-  {
-    path: ':id/edit',
-    component: CustomerFormComponent,
-    canActivate: [authGuard],
-    data: { permission: PERMISSIONS.customer.update },
-  },
+  { path: '', component: CustomerListComponent },
+  { path: ':id', component: CustomerDetailComponent },
 ];

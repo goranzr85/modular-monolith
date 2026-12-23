@@ -30,28 +30,17 @@ namespace Modular.Notifications.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
-
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Contact", "Modular.Notifications.Customers.Customer.Contact#Contact", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<string>("Email")
-                                .HasMaxLength(80)
-                                .HasColumnType("character varying(80)")
-                                .HasColumnName("Email");
-
-                            b1.Property<string>("Phone")
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
-                                .HasColumnName("Phone");
-
-                            b1.Property<string>("PrimaryContactType")
-                                .IsRequired()
-                                .HasColumnType("text")
-                                .HasColumnName("PrimaryContactType");
-                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "FullName", "Modular.Notifications.Customers.Customer.FullName#FullName", b1 =>
                         {

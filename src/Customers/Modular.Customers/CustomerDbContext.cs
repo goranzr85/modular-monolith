@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Modular.Common;
 using Modular.Common.User.Configuration;
 using Modular.Customers.Models;
@@ -53,31 +53,6 @@ public sealed class CustomerDbContext : DbContext
                 buildAction.IsRequired();
             });
 
-            builder.ComplexProperty(c => c.Address, buildAction =>
-            {
-                buildAction.Property(o => o.City)
-                    .HasColumnName("City")
-                    .HasMaxLength(AddressConfiguration.CityMaxLength)
-                    .IsRequired();
-
-                buildAction.Property(o => o.Street)
-                    .HasColumnName("Street")
-                    .HasMaxLength(AddressConfiguration.StreetMaxLength)
-                    .IsRequired();
-
-                buildAction.Property(o => o.State)
-                    .HasColumnName("State")
-                    .HasMaxLength(AddressConfiguration.StateMaxLength)
-                    .IsRequired();
-
-                buildAction.Property(o => o.Zip)
-                    .HasColumnName("Zip")
-                    .HasMaxLength(AddressConfiguration.ZipMaxLength)
-                    .IsRequired();
-
-                buildAction.IsRequired();
-            });
-            
             builder.ComplexProperty(c => c.ShippingAddress, buildAction =>
             {
                 buildAction.Property(o => o.City)
@@ -103,27 +78,12 @@ public sealed class CustomerDbContext : DbContext
                 buildAction.IsRequired();
             });
 
-            builder.ComplexProperty(c => c.Contact, buildAction =>
-            {
-                buildAction.Property(o => o.Email)
-                    .HasColumnName("Email")
-                    .HasMaxLength(ContactConfiguration.EmailMaxLength)
-                    .IsRequired(false);
+            builder.Property(c => c.Email)
+                .HasMaxLength(ContactConfiguration.EmailMaxLength)
+                .IsRequired();
 
-                buildAction.Property(o => o.Phone)
-                    .HasColumnName("Phone")
-                    .HasMaxLength(ContactConfiguration.PhoneMaxLength)
-                    .IsRequired(false);
-
-                buildAction.Property(o => o.PrimaryContactType)
-                    .HasColumnName("PrimaryContactType")
-                    .HasConversion<string>()
-                    .HasMaxLength(ContactConfiguration.PrimaryContactTypeMaxLength)
-                    .IsRequired();
-
-                buildAction.IsRequired();
-            });
-
+            builder.Property(c => c.Phone)
+                .HasMaxLength(ContactConfiguration.PhoneMaxLength);
 
             builder.ToTable("Customers"); // Define the table name and schema
         });

@@ -7,7 +7,6 @@ using Microsoft.Extensions.Options;
 using Modular.Common;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
-using Modular.Common.User;
 using Modular.Customers.IntegrationEvents;
 using Modular.Notifications.Customers;
 using Modular.Orders.IntegrationEvents;
@@ -66,12 +65,12 @@ public sealed class MessageDeliveryTests
 
         Guid customerId = Guid.NewGuid();
         Address address = new("123 Main St", "Springfield", "IL", "62704");
-        ContactInfo contact = new($"{customerId:N}@example.com", null, PrimaryContactType.Email);
+        string email = $"{customerId:N}@example.com";
 
         await app.Publisher.PublishAsync(new CustomerChanged(customerId, 3, new FullName("Newer", null, "Name"),
-            address, address, contact));
+            address, email, null));
         await app.Publisher.PublishAsync(new CustomerChanged(customerId, 2, new FullName("Older", null, "Name"),
-            address, address, contact));
+            address, email, null));
         await Task.Delay(TimeSpan.FromSeconds(3));
 
         Customer customer = await dbContext.Customers.AsNoTracking().SingleAsync(c => c.Id == customerId);

@@ -9,6 +9,14 @@ public sealed record Paging(int Page, int PageSize, string? Search)
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
 
+    public const string LikeEscape = "\\";
+
+    // For ILIKE with LikeEscape; null when there is nothing to search for.
+    public string? LikePattern => Search is null ? null : $"%{Search
+        .Replace(LikeEscape, @"\\", StringComparison.Ordinal)
+        .Replace("%", @"\%", StringComparison.Ordinal)
+        .Replace("_", @"\_", StringComparison.Ordinal)}%";
+
     public int Skip => (int)Math.Min((long)(Page - 1) * PageSize, int.MaxValue);
 
     public static ErrorOr<Paging> Create(int? page, int? pageSize, string? search)

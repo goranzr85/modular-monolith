@@ -1,24 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import { OrdersService } from '../data/orders.service';
 import { OrdersWorkspaceStore } from '../data/orders-workspace.store';
 import { CustomersService } from '../../customers/data/customers.service';
-import { Customer } from '../../customers/data/customers.models';
+import { CustomerListItem } from '../../customers/data/customers.models';
 import { FormFieldComponent } from '../../../shared/ui/form-field/form-field.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
-import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { quantityPositive, pricePositive } from '../../../shared/validators/custom-validators';
 
 @Component({
   selector: 'app-create-order',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, FormFieldComponent, ButtonComponent, BannerComponent, SkeletonComponent, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, FormFieldComponent, ButtonComponent, BannerComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-3xl">
@@ -35,13 +34,8 @@ import { quantityPositive, pricePositive } from '../../../shared/validators/cust
         <label class="app-label">Customer</label>
         @if (selectedCustomer(); as c) {
           <div class="flex items-center justify-between rounded-md border border-border-strong bg-bg px-3 py-2 text-sm">
-            <span>{{ c.firstName }} {{ c.lastName }} &middot; {{ c.email || c.phone || 'no contact on file' }}</span>
+            <span>{{ c.firstName }} {{ c.lastName }} &middot; {{ c.email }}</span>
             <button type="button" class="text-accent hover:text-accent-hover" (click)="clearCustomer()">Change</button>
-          </div>
-        } @else if (loadingCustomers()) {
-          <div class="flex flex-col gap-2">
-            <app-skeleton height="2.25rem" rounded="md" />
-            <p class="text-xs text-text-muted">Loading customers…</p>
           </div>
         } @else {
           <input
@@ -60,7 +54,7 @@ import { quantityPositive, pricePositive } from '../../../shared/validators/cust
                     class="block w-full px-3 py-2 text-left text-sm hover:bg-bg"
                     (click)="selectCustomer(c)"
                   >
-                    {{ c.firstName }} {{ c.lastName }} &middot; {{ c.email || c.phone || 'no contact on file' }}
+                    {{ c.firstName }} {{ c.lastName }} &middot; {{ c.email }}
                   </button>
                 </li>
               }
@@ -134,18 +128,25 @@ export class CreateOrderComponent {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly customerRequiredError = signal(false);
 
-  protected readonly allCustomers = signal<Customer[]>([]);
-  protected readonly loadingCustomers = signal(true);
   protected readonly customerQuery = signal('');
-  protected readonly selectedCustomer = signal<Customer | null>(null);
+  protected readonly selectedCustomer = signal<CustomerListItem | null>(null);
 
-  protected readonly filteredCustomers = computed<Customer[]>(() => {
-    const term = this.customerQuery().trim().toLowerCase();
-    if (!term) return [];
-    return this.allCustomers()
-      .filter((c) => `${c.firstName} ${c.lastName} ${c.email ?? ''}`.toLowerCase().includes(term))
-      .slice(0, 8);
-  });
+  protected readonly filteredCustomers = toSignal(
+    toObservable(computed(() => this.customerQuery().trim())).pipe(
+      switchMap((search) =>
+        search
+          ? this.customersService.list(1, 8, search).pipe(
+              map((result) => result.items),
+              catchError((error) => {
+                this.errorMessage.set(extractErrorMessage(error));
+                return of([]);
+              }),
+            )
+          : of([]),
+      ),
+    ),
+    { initialValue: [] as CustomerListItem[] },
+  );
 
   protected readonly form = this.fb.nonNullable.group({
     items: this.fb.array([this.buildItemGroup()]),
@@ -160,19 +161,6 @@ export class CreateOrderComponent {
   protected readonly total = computed(() =>
     this.itemValues().reduce((sum, item) => sum + (item.quantity ?? 0) * (item.price ?? 0), 0),
   );
-
-  constructor() {
-    this.customersService.list().subscribe({
-      next: (customers) => {
-        this.allCustomers.set(customers);
-        this.loadingCustomers.set(false);
-      },
-      error: (error) => {
-        this.errorMessage.set(extractErrorMessage(error));
-        this.loadingCustomers.set(false);
-      },
-    });
-  }
 
   private buildItemGroup() {
     return this.fb.nonNullable.group({
@@ -196,7 +184,7 @@ export class CreateOrderComponent {
     this.customerQuery.set((event.target as HTMLInputElement).value);
   }
 
-  protected selectCustomer(customer: Customer): void {
+  protected selectCustomer(customer: CustomerListItem): void {
     this.selectedCustomer.set(customer);
     this.customerRequiredError.set(false);
     this.customerQuery.set('');

@@ -1,6 +1,6 @@
 # Storefront and operator console
 
-One Angular app with two parts: the public storefront (`/`, `/products/:sku`)
+One Angular app with two parts: the public storefront (`/`, `/products/:sku`, `/cart`, `/checkout`)
 and the operator console under `/console`. The API it calls is described in
 [`docs/spec.md`](../docs/spec.md) section 8; [`docs/frontend-prd.md`](../docs/frontend-prd.md)
 is older and no longer matches the product and stock endpoints.
@@ -20,8 +20,8 @@ is older and no longer matches the product and stock endpoints.
 The realm export at `../src/modular-monolith.AppHost/keycloak-config/eshop-realm-export.json`
 holds the redirect URI for port 4200, the permission roles and two users, so
 no setup in the Keycloak admin pages is needed. Sign in as `operator`
-(password `operator`) for the console, or `shopper` (password `shopper`) for
-an account without any operator area.
+(password `operator`) for the console, or `shopper` (password `shopper`) to
+check out. New shoppers register through the link on Keycloak's sign-in page.
 
 ## Running
 
@@ -40,7 +40,7 @@ and `http://localhost:8080` for Keycloak — update if your local ports differ.
 
 ```bash
 npm run build       # production build, output in dist/client
-npm test            # Vitest unit tests
+npm test            # Vitest unit tests (-- --watch=false for one run)
 ```
 
 ## Architecture
@@ -77,12 +77,23 @@ it. Browsing therefore works with Keycloak stopped.
 Stock labels come from a second request. When it fails, products are still
 listed, without labels (`SILENT_ERRORS` keeps the failure from showing a toast).
 
+## Cart and checkout
+
+`CartService` keeps the cart in `localStorage` (SKU, quantity and the price last
+seen). It survives a reload and sign-in, follows other tabs through `storage`
+events, and only `AuthService.logout()` empties it; an expired session does not.
+`CartContents` joins it with today's names and prices from the catalog and
+points out changed prices and products that are gone.
+
+`/checkout` needs `customer:own`. It reads and saves `/api/my/profile`; 404 means
+that nothing was saved yet. The email comes from the token and is only shown.
+Placing the order comes with slice 6.
+
 ## Notable constraints inherited from the backend
 
 - **No read endpoints for orders.** The Orders screens keep in-memory
   "workspace" state for orders created this session
   (`features/orders/data/orders-workspace.store.ts`).
-- **Customer list pagination is client-side.** `GET /api/customers` returns an
-  unpaginated array. Product and stock lists are paged by the server.
+- **Customers are read only in the console.** Only shoppers change their details.
 - **Validation errors are single-message.** Every form shows the server's one
   `detail` string in a banner, on top of client-side field validation.

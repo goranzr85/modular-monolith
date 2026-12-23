@@ -1,11 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
-/**
- * Client-side paginator — the only list endpoint in this backend
- * (GET /api/customers) returns a bare, unpaginated array, so paging
- * happens entirely in the browser over data already fetched in full.
- * See docs/frontend-prd.md §4.
- */
 @Component({
   selector: 'app-pagination',
   standalone: true,

@@ -17,6 +17,8 @@ namespace Modular.WebApi.IntegrationTests;
 public sealed class ShopFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string PermissionsHeader = "X-Test-Permissions";
+    private const string SubjectHeader = "X-Test-Subject";
+    private const string EmailHeader = "X-Test-Email";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("eshop")
@@ -41,6 +43,23 @@ public sealed class ShopFactory : WebApplicationFactory<Program>, IAsyncLifetime
         if (permissions.Length > 0)
         {
             client.DefaultRequestHeaders.Add(PermissionsHeader, string.Join(' ', permissions));
+        }
+
+        return client;
+    }
+
+    public HttpClient CreateShopper(string? subject, string? email = "shopper@example.test")
+    {
+        HttpClient client = CreateShopClient("customer:own", "order:place", "order:own", "payment:own");
+
+        if (subject is not null)
+        {
+            client.DefaultRequestHeaders.Add(SubjectHeader, subject);
+        }
+
+        if (email is not null)
+        {
+            client.DefaultRequestHeaders.Add(EmailHeader, email);
         }
 
         return client;
@@ -77,7 +96,20 @@ public sealed class ShopFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
             ClaimsIdentity identity = new(permissions.Split(' ').Select(p => new Claim(CustomClaimTypes.Permission, p)), Scheme.Name);
 
+            AddClaim(identity, ClaimTypes.NameIdentifier, SubjectHeader);
+            AddClaim(identity, ClaimTypes.Email, EmailHeader);
+
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+        }
+
+        private void AddClaim(ClaimsIdentity identity, string type, string header)
+        {
+            string? value = Request.Headers[header];
+
+            if (value is not null)
+            {
+                identity.AddClaim(new Claim(type, value));
+            }
         }
     }
 }

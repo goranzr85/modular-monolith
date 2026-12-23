@@ -6,13 +6,11 @@ using Microsoft.Extensions.Hosting;
 using Modular.Common;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
-using Modular.Common.User;
 using Modular.Customers.Infrastructure;
 using Modular.Customers.Infrastructure.BackgroundJobs;
 using Modular.Customers.IntegrationEvents;
 using Modular.Customers.Models;
-using Modular.Customers.UseCases.Change;
-using Modular.Customers.UseCases.Create;
+using Modular.Customers.UseCases.Profile.Save;
 using Newtonsoft.Json;
 using RabbitMQ.Client;
 using Testcontainers.PostgreSql;
@@ -128,14 +126,8 @@ public sealed class OutboxDeliveryTests : IAsyncLifetime
     {
         Guid customerId = await CreateCustomerAsync();
 
-        await using (AsyncServiceScope scope = _provider.CreateAsyncScope())
-        {
-            ErrorOr.ErrorOr<Unit> result = await scope.ServiceProvider.GetRequiredService<ChangeCustomerCommandHandler>()
-                .Handle(new ChangeCustomerCommand(customerId, "Changed", null, "Name",
-                    new AddressDto("1 New St", "Austin", "73301", "TX"), null, $"{customerId:N}@example.com", null,
-                    PrimaryContactType.Email), CancellationToken.None);
-            Assert.False(result.IsError);
-        }
+        await SaveAsync(customerId, "Changed", "1 New St");
+        await SaveAsync(customerId, "Changed", "2 New St");
 
         (IChannel channel, string queue) = await BindAsync();
 
@@ -143,10 +135,9 @@ public sealed class OutboxDeliveryTests : IAsyncLifetime
 
         List<CustomerChanged> received = (await ReceiveAllAsync(channel, queue)).Select(m => m.Message).ToList();
 
-        Assert.True(received.Count > 1);
-        Assert.Equal(Enumerable.Range(1, received.Count).Select(v => (long)v), received.Select(m => m.Version));
+        Assert.Equal([1, 2, 3], received.Select(m => m.Version));
         Assert.Equal("Changed", received[^1].FullName.FirstName);
-        Assert.Equal("1 New St", received[^1].Address.Street);
+        Assert.Equal("2 New St", received[^1].ShippingAddress.Street);
     }
 
     [Fact]
@@ -181,16 +172,21 @@ public sealed class OutboxDeliveryTests : IAsyncLifetime
 
     private async Task<Guid> CreateCustomerAsync()
     {
+        Guid customerId = Guid.NewGuid();
+        await SaveAsync(customerId, "John", "123 Main St");
+
+        return customerId;
+    }
+
+    private async Task SaveAsync(Guid customerId, string firstName, string street)
+    {
         await using AsyncServiceScope scope = _provider.CreateAsyncScope();
 
-        ErrorOr.ErrorOr<CreateCustomerResponse> result = await scope.ServiceProvider
-            .GetRequiredService<CreateCustomerCommandHandler>()
-            .Handle(new CreateCustomerCommand("John", null, "Doe", new AddressDto("123 Main St", "Springfield", "62704", "IL"),
-                null, $"{Guid.NewGuid():N}@example.com", null, PrimaryContactType.Email), CancellationToken.None);
+        ErrorOr.ErrorOr<Unit> result = await scope.ServiceProvider.GetRequiredService<SaveProfileCommandHandler>()
+            .Handle(new SaveProfileCommand(customerId, $"{customerId:N}@example.com", firstName, null, "Doe", null,
+                new AddressDto(street, "Springfield", "62704", "IL")), CancellationToken.None);
 
         Assert.False(result.IsError);
-
-        return result.Value.CustomerId;
     }
 
     private async Task RunJobAsync()

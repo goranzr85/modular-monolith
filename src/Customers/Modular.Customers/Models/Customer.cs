@@ -1,119 +1,56 @@
-using ErrorOr;
 using Modular.Common;
-using Modular.Common.Events;
 using Modular.Common.User;
-using Modular.Customers.Errors;
 using Modular.Customers.Models.DomainEvents;
-using FullName = Modular.Common.User.FullName;
-using Address = Modular.Common.User.Address;
 
 namespace Modular.Customers.Models;
 
 public sealed class Customer : AggregateRoot
 {
     public Guid Id { get; private init; }
-    public FullName FullName { get; private set; }
-    public Address Address { get; private set; }
-    public Address? ShippingAddress { get; private set; }
-    public Contact Contact { get; private set; }
+    public FullName FullName { get; private set; } = null!;
+    public Address ShippingAddress { get; private set; } = null!;
+    public string Email { get; private set; } = null!;
+    public string? Phone { get; private set; }
     public long Version { get; private set; }
 
     private Customer() { }
 
-    private Customer(Guid id, FullName fullName, Address address, Address? shippingAddress, Contact contact)
+    // The id is the Keycloak user id, see docs/adr/0003-customer-id-is-keycloak-user-id.md.
+    internal static Customer Create(Guid id, FullName fullName, Address shippingAddress, string email, string? phone)
     {
-        Id = id;
-        FullName = fullName;
-        Address = address;
-        ShippingAddress = shippingAddress;
-        Contact = contact;
-    }
-
-    internal void ChangeAddress(Address newAddress)
-    {
-        if (Address.Equals(newAddress))
+        Customer customer = new()
         {
-            return;
-        }
+            Id = id,
+            FullName = fullName,
+            ShippingAddress = shippingAddress,
+            Email = email,
+            Phone = phone,
+            Version = 1
+        };
 
-        Address = newAddress;
-
-        RaiseChange(state => new CustomerChangedAddressEvent(state));
-    }
-
-    internal void ChangeShippingAddress(Address newShipingAddress)
-    {
-        if (ShippingAddress is not null && ShippingAddress.Equals(newShipingAddress))
-        {
-            return;
-        }
-
-        ShippingAddress = newShipingAddress;
-
-        RaiseChange(state => new CustomerChangedShippingAddressEvent(state));
-    }
-
-    internal void ChangeContact(Contact contact)
-    {
-        if (Contact.Equals(contact))
-        {
-            return;
-        }
-
-        Contact = contact;
-
-        RaiseChange(state => new CustomerChangedContactInformationEvent(state));
-    }
-
-    internal ErrorOr<Unit> ChangeFullName(FullName fullName)
-    {
-        if (fullName is null)
-        {
-            return CustomerErrors.InvalidFullName();
-        }
-
-        FullName = fullName;
-
-        RaiseChange(state => new CustomerChangedNameEvent(state));
-
-        return Unit.Value;
-    }
-
-    public static ErrorOr<Customer> Create(FullName fullName, Address address, Address? shippingAddress, Contact contact)
-    {
-        if (fullName is null)
-        {
-            return CustomerErrors.InvalidFullName();
-        }
-
-        if (address is null)
-        {
-            return CustomerErrors.InvalidAddress();
-        }
-
-        if (contact is null)
-        {
-            return CustomerErrors.InvalidContact();
-        }
-
-        var id = Ulid.NewUlid().ToGuid();
-        Customer customer = new(id, fullName, address, shippingAddress ?? address, contact);
-
-        customer.RaiseChange(state => new CustomerCreatedEvent(state));
+        customer.RaiseEvent(new CustomerCreatedEvent(customer.ToState()));
 
         return customer;
     }
 
-    private void RaiseChange(Func<CustomerState, IDomainEvent> toEvent)
+    internal void Change(FullName fullName, Address shippingAddress, string email, string? phone)
     {
+        CustomerState before = ToState();
+
+        FullName = fullName;
+        ShippingAddress = shippingAddress;
+        Email = email;
+        Phone = phone;
+
+        if (ToState() == before)
+        {
+            return;
+        }
+
         Version++;
-
-        Address shippingAddress = ShippingAddress ?? Address;
-
-        RaiseEvent(toEvent(new CustomerState(Id, Version,
-            FullName.FirstName, FullName.MiddleName, FullName.LastName,
-            Address.Street, Address.City, Address.State, Address.Zip,
-            shippingAddress.Street, shippingAddress.City, shippingAddress.State, shippingAddress.Zip,
-            Contact.Email, Contact.Phone, Contact.PrimaryContactType)));
+        RaiseEvent(new CustomerChangedEvent(ToState()));
     }
+
+    private CustomerState ToState() => new(Id, Version, FullName.FirstName, FullName.MiddleName, FullName.LastName,
+        ShippingAddress.Street, ShippingAddress.City, ShippingAddress.State, ShippingAddress.Zip, Email, Phone);
 }

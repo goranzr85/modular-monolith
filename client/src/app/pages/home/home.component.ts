@@ -19,9 +19,9 @@ const CARDS: HomeCard[] = [
   },
   {
     title: 'Customers',
-    description: 'Register customers and manage their details.',
+    description: 'Look up customers and their details.',
     path: '/console/customers',
-    permissions: [PERMISSIONS.customer.view, PERMISSIONS.customer.create, PERMISSIONS.customer.update],
+    permissions: [PERMISSIONS.customer.view],
   },
   {
     title: 'Orders',

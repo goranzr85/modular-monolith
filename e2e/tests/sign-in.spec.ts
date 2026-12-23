@@ -17,7 +17,7 @@ test('operator signs in to the console', async ({ page }) => {
   }
 
   const customers = page.waitForResponse(
-    (response) => response.url().endsWith('/api/customers') && response.request().method() === 'GET',
+    (response) => new URL(response.url()).pathname === '/api/customers' && response.request().method() === 'GET',
   );
   await navigation.getByRole('link', { name: 'Customers' }).click();
   expect((await customers).status()).toBe(200);

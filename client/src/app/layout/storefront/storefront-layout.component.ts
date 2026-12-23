@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
+import { CartService } from '../../core/cart/cart.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 
 const OPERATOR_PERMISSIONS = [
@@ -26,6 +27,8 @@ const OPERATOR_PERMISSIONS = [
             <a routerLink="/console" class="text-sm font-medium text-text-muted hover:text-text">Console</a>
           }
 
+          <a routerLink="/cart" class="text-sm font-medium text-text-muted hover:text-text">Cart ({{ cart.count() }})</a>
+
           <app-theme-toggle />
 
           @if (auth.isAuthenticated()) {
@@ -49,5 +52,6 @@ const OPERATOR_PERMISSIONS = [
 })
 export class StorefrontLayoutComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly cart = inject(CartService);
   protected readonly isOperator = computed(() => this.auth.hasAnyPermission(OPERATOR_PERMISSIONS));
 }

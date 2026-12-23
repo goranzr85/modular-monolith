@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Modular.Common.User.Configuration;
 using Modular.Notifications.Customers;
 
@@ -43,26 +43,12 @@ public sealed class NotificationDbContext : DbContext
                 buildAction.IsRequired();
             });
 
-            builder.ComplexProperty(c => c.Contact, buildAction =>
-            {
-                buildAction.Property(o => o.Email)
-                    .HasColumnName("Email")
-                    .HasMaxLength(ContactConfiguration.EmailMaxLength)
-                    .IsRequired(false);
+            builder.Property(c => c.Email)
+                .HasMaxLength(ContactConfiguration.EmailMaxLength)
+                .IsRequired();
 
-                buildAction.Property(o => o.Phone)
-                    .HasColumnName("Phone")
-                    .HasMaxLength(ContactConfiguration.PhoneMaxLength)
-                    .IsRequired(false);
-
-                buildAction.Property(o => o.PrimaryContactType)
-                    .HasColumnName("PrimaryContactType")
-                    .HasConversion<string>()
-                    .IsRequired();
-
-                buildAction.IsRequired();
-            });
-
+            builder.Property(c => c.Phone)
+                .HasMaxLength(ContactConfiguration.PhoneMaxLength);
 
             builder.ToTable("Customers");
         });

@@ -23,7 +23,7 @@ flowchart LR
 
 * **Outbox pattern:** domain state and events are saved in the same database transaction, then published to RabbitMQ by a background job, in order and with publisher confirms. Every message has a stable id, a failed consumer retries with pauses before the message is dead-lettered, and an unavailable broker loses nothing.
 * **Event sourcing:** the Warehouse module stores stock changes as an event stream with **Marten** and publishes them from a Marten subscription.
-* **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels, no sign-in) and the operator console under `/console`.
+* **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels and a cart, no sign-in; registration and the address step of checkout) and the operator console under `/console`.
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
@@ -37,7 +37,7 @@ flowchart LR
 * **Frontend:** Angular 22, Tailwind CSS (see [`client/README.md`](client/README.md))
 * **Data & Messaging:** PostgreSQL, RabbitMQ
 * **Identity:** Keycloak (OIDC)
-* **Testing:** xUnit, Testcontainers
+* **Testing:** xUnit, Testcontainers, Vitest, Playwright
 * **Tooling:** .NET Aspire, GitHub Actions, Central Package Management (`Directory.Packages.props`)
 
 ## Getting Started
@@ -72,9 +72,9 @@ The Keycloak realm is imported from the repository with two local development us
 | User | Password | Can use |
 |---|---|---|
 | `operator` | `operator` | The operator console |
-| `shopper` | `shopper` | No operator area |
+| `shopper` | `shopper` | Checkout in the storefront, no operator area |
 
-Browsing the storefront needs no account.
+Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Ordering is not open yet: checkout ends with saving the address.
 
 ### Sample data
 
@@ -82,7 +82,9 @@ In development the API fills an empty Catalog with 24 products and images, and a
 
 **After pulling the storefront (slice 4), clear the local Postgres volume once.** Old SKUs can break the new SKU rule, and sample data is only written to empty modules. Stop the AppHost, remove the Postgres container, then run `docker volume ls` and `docker volume rm <the postgres-db-data volume of this project>`.
 
-Keycloak keeps no data volume, so a changed realm export is imported the next time the AppHost starts. A `keycloak-data` volume left from an earlier version is no longer used and can be removed with `docker volume rm`.
+Customers saved before registration existed belong to no account, so a migration deletes them, with their copies in Notifications, when the API starts.
+
+Keycloak keeps no data volume, so registered accounts are lost when its container is recreated. The person can register again with the same email. For the same reason a changed realm export is imported the next time the AppHost starts. A `keycloak-data` volume left from an earlier version is no longer used and can be removed with `docker volume rm`.
 
 ## Running the Tests
 
@@ -91,6 +93,8 @@ The integration and HTTP tests start their own containers, so Docker must be run
 ```bash
 dotnet test modular-monolith.sln
 ```
+
+The client's unit tests need no Docker: `npm test --prefix client -- --watch=false`.
 
 The end-to-end tests use Playwright. They start the whole system themselves with `--E2E=true`, without volumes or persistent containers, so stop a running AppHost first:
 
@@ -102,12 +106,12 @@ npx playwright install chromium
 npm test
 ```
 
-GitHub Actions runs the build and tests, the client build and the end-to-end tests for every pull request to `main`.
+GitHub Actions runs the build and tests, the client build and unit tests, and the end-to-end tests for every pull request to `main`.
 
 ## Roadmap
 
 The plan for finishing the shop, with every decision and the order of work, is in [`docs/spec.md`](docs/spec.md).
 
-* [ ] Frontend unit tests
+* [x] Frontend unit tests
 * [x] Architectural boundary enforcement using **ArchUnitNET**
 * [ ] Structured logging via **Serilog**

@@ -21,6 +21,8 @@ namespace Modular.ArchitectureTests;
 
 public sealed class HostTests : IAsyncLifetime
 {
+    private static readonly string[] ShopperPermissions = ["customer:own", "order:place", "order:own", "payment:own"];
+
     private WebApplication _app = null!;
 
     public Task InitializeAsync()
@@ -80,6 +82,30 @@ public sealed class HostTests : IAsyncLifetime
             .ToArray();
 
         Assert.Empty(unprotected);
+    }
+
+    [Fact]
+    public void EveryRouteUnderMy_RequiresAShopperPermissionAndACustomerId()
+    {
+        List<RouteEndpoint> own = ((IEndpointRouteBuilder)_app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText!.TrimStart('/').StartsWith("api/my/", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.NotEmpty(own);
+
+        foreach (RouteEndpoint endpoint in own)
+        {
+            List<IAuthorizationRequirement> requirements = endpoint.Metadata.GetOrderedMetadata<AuthorizationPolicy>()
+                .SelectMany(policy => policy.Requirements)
+                .ToList();
+
+            Assert.Null(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+            Assert.Contains(requirements, r => r is CustomerIdRequirement);
+            Assert.All(requirements.OfType<PermissionAuthorizationRequirement>().SelectMany(r => r.AllowedPermissions),
+                permission => Assert.Contains(permission, ShopperPermissions));
+        }
     }
 
     [Fact]
