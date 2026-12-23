@@ -1,18 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-/** Catalog Create allows price === 0 but rejects negatives (backend has no
- *  validator at all here — a negative throws an unhandled 500 server-side,
- *  so this client-side check is the only thing standing between the user
- *  and a raw exception). */
-export function priceNonNegative(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    const value = control.value;
-    if (value === null || value === undefined || value === '') return null;
-    return Number(value) < 0 ? { priceNonNegative: true } : null;
-  };
-}
-
-/** Catalog Update's validator requires price strictly > 0. Also used for
+/** Catalog requires a price strictly > 0. Also used for
  *  Orders line-item price, which has no backend validator but shouldn't
  *  accept 0 either. */
 export function pricePositive(): ValidatorFn {

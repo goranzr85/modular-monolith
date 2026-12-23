@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
@@ -8,6 +8,7 @@ import {
 } from 'keycloak-angular';
 import { routes } from './app.routes';
 import { environment } from '../environments/environment';
+import { KeycloakSession } from './core/auth/keycloak-session.service';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -21,21 +22,9 @@ export const appConfig: ApplicationConfig = {
         realm: environment.keycloak.realm,
         clientId: environment.keycloak.clientId,
       },
-      initOptions: {
-        onLoad: 'check-sso',
-        pkceMethod: 'S256',
-        silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
-        // Keycloak's ongoing session-iframe monitor depends on third-party
-        // cookies to read its session cookie from inside an iframe on a
-        // different origin — modern Chrome blocks that by default, which is
-        // exactly what surfaces as "Timeout when waiting for 3rd party
-        // check iframe message." Token freshness is already handled by
-        // includeBearerTokenInterceptor's proactive refresh before each API
-        // call, so this check isn't needed and shouldn't depend on
-        // third-party cookies working.
-        checkLoginIframe: false,
-      },
     }),
+
+    provideAppInitializer(() => inject(KeycloakSession).start()),
 
     provideHttpClient(withInterceptors([includeBearerTokenInterceptor, errorInterceptor])),
     {

@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 
 async function signIn(page: Page, username: string): Promise<void> {
-  await page.goto('/');
+  await page.goto('/console');
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(username);
   await page.locator('#kc-login').click();
@@ -30,15 +30,16 @@ test('shopper sees no operator area', async ({ page }) => {
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(0);
 
   for (const area of ['catalog', 'customers', 'orders', 'warehouse']) {
-    await page.goto(`/${area}`);
+    await page.goto(`/console/${area}`);
     await expect(page).toHaveURL(/\/forbidden$/);
   }
 });
 
-test('sign-out ends on the sign-in page', async ({ page }) => {
+test('sign-out ends on the storefront', async ({ page }) => {
   await signIn(page, 'operator');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
 
-  await expect(page.locator('#kc-login')).toBeVisible();
+  await expect(page).toHaveURL('http://localhost:4200/');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

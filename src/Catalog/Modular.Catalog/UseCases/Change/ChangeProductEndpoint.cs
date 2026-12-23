@@ -12,19 +12,21 @@ public sealed class ChangeProductEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        app.MapPut("/api/products", async (ChangeProductRequest request, ChangeProductCommandHandler handler, CancellationToken cancellationToken) =>
+        app.MapPut("/api/products/{sku}", async (string sku, ChangeProductRequest request, ChangeProductCommandHandler handler, CancellationToken cancellationToken) =>
         {
-            ChangeProductCommand command = new(request.Sku, request.Name, request.Description, request.Price);
+            ChangeProductCommand command = new(sku, request.Name, request.Description, request.Price, request.Version);
 
             ErrorOr<Unit> response = await handler.Handle(command, cancellationToken);
 
-            return response.ToResult((sku) => Results.Ok());
+            return response.ToResult(_ => Results.Ok());
         })
        .WithName("ChangeProduct")
        .WithTags(Constants.EndpointTag)
        .Produces(StatusCodes.Status400BadRequest)
        .Produces(StatusCodes.Status500InternalServerError)
-       .Produces(StatusCodes.Status201Created)
+       .Produces(StatusCodes.Status200OK)
+       .Produces(StatusCodes.Status404NotFound)
+       .Produces(StatusCodes.Status409Conflict)
        .RequireAuthorization(policy => policy.RequirePermission(Permissions.CatalogUpdate));
     }
 }

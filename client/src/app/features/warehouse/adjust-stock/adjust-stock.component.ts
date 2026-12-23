@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { WarehouseService } from '../data/warehouse.service';
 import { FormFieldComponent } from '../../../shared/ui/form-field/form-field.component';
@@ -78,7 +78,7 @@ export class AdjustStockComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     direction: ['increase' as Direction, [Validators.required]],
-    sku: ['', [Validators.required]],
+    sku: [inject(ActivatedRoute).snapshot.queryParamMap.get('sku') ?? '', [Validators.required]],
     quantity: [1, [Validators.required, quantityPositive()]],
     reason: ['', [Validators.required]],
   });

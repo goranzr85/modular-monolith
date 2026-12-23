@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, of, switchMap } from 'rxjs';
 import { CatalogService } from '../data/catalog.service';
 import { FormFieldComponent } from '../../../shared/ui/form-field/form-field.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
@@ -10,11 +11,6 @@ import { extractErrorMessage } from '../../../core/models/problem-details';
 import { NotificationService } from '../../../core/services/notification.service';
 import { pricePositive } from '../../../shared/validators/custom-validators';
 
-/**
- * No GET /api/products exists, so this can't pre-fill from a lookup — the
- * operator must already know the product's current values (docs/frontend-prd.md
- * §2.1.2). This is a blind overwrite by SKU, not an edit-in-place form.
- */
 @Component({
   selector: 'app-edit-product',
   standalone: true,
@@ -22,30 +18,20 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-xl">
-      <a routerLink=".." class="text-sm text-text-muted hover:text-text">&larr; Catalog</a>
+      <a routerLink="/console/catalog" class="text-sm text-text-muted hover:text-text">&larr; Catalog</a>
       <h1 class="mt-2 text-lg font-semibold text-text">Edit product</h1>
-      <p class="mt-1 text-sm text-text-muted">
-        There's no product lookup in this API — enter the SKU and the full new values. This overwrites
-        the product; it doesn't merge with what's already there.
-      </p>
+      <p class="mt-1 font-mono text-sm text-text-muted">{{ sku() }}</p>
 
       @if (errorMessage(); as msg) {
         <div class="mt-4">
           <app-banner kind="error" [message]="msg" [dismissible]="true" (dismissed)="errorMessage.set(null)" />
+          @if (conflict()) {
+            <button app-button type="button" variant="secondary" class="mt-2" (click)="load()">Load again</button>
+          }
         </div>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 flex flex-col gap-4 p-5">
-        <app-form-field #skuField label="SKU" [control]="form.controls.sku" [required]="true">
-          <input
-            formControlName="sku"
-            [id]="skuField.fieldId"
-            maxlength="15"
-            class="app-input"
-            placeholder="WIDGET-001"
-          />
-        </app-form-field>
-
         <app-form-field #nameField label="Name" [control]="form.controls.name" [required]="true">
           <input formControlName="name" [id]="nameField.fieldId" maxlength="50" class="app-input" />
         </app-form-field>
@@ -59,7 +45,6 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
           label="Price"
           [control]="form.controls.price"
           [required]="true"
-          hint="Must be greater than 0 — unlike Create, zero is rejected here."
         >
           <input
             formControlName="price"
@@ -71,9 +56,18 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
           />
         </app-form-field>
 
+        @if (imageSource(); as source) {
+          <img [src]="source" alt="Current image" class="size-32 rounded-md object-cover" />
+        }
+
+        <div>
+          <label class="app-label" for="image">Image (JPEG, PNG or WebP, at most 1 MB)</label>
+          <input id="image" type="file" accept="image/jpeg,image/png,image/webp" class="app-input" (change)="choose($event)" />
+        </div>
+
         <div class="mt-2 flex justify-end gap-3">
-          <button app-button type="button" variant="secondary" routerLink="..">Cancel</button>
-          <button app-button type="submit" variant="primary" [loading]="saving()" [disabled]="form.invalid">
+          <button app-button type="button" variant="secondary" routerLink="/console/catalog">Cancel</button>
+          <button app-button type="submit" variant="primary" [loading]="saving()" [disabled]="form.invalid || version() === null">
             Save changes
           </button>
         </div>
@@ -81,42 +75,81 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
     </div>
   `,
 })
-export class EditProductComponent {
+export class EditProductComponent implements OnInit {
+  readonly sku = input.required<string>();
+
   private readonly fb = inject(FormBuilder);
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private image: File | null = null;
 
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly conflict = signal(false);
+  protected readonly version = signal<number | null>(null);
+  protected readonly imageSource = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    sku: ['', [Validators.required, Validators.maxLength(15)]],
     name: ['', [Validators.required, Validators.maxLength(50)]],
     description: ['', [Validators.required]],
     price: [0, [Validators.required, pricePositive()]],
   });
 
+  ngOnInit(): void {
+    this.load();
+  }
+
+  protected load(): void {
+    this.errorMessage.set(null);
+    this.conflict.set(false);
+
+    this.catalog.get(this.sku()).subscribe({
+      next: (product) => {
+        this.form.setValue({ name: product.name, description: product.description, price: product.price });
+        this.version.set(product.version);
+        this.imageSource.set(product.imageUrl ? this.catalog.imageSource(product.imageUrl) : null);
+      },
+      error: (error) => this.errorMessage.set(extractErrorMessage(error)),
+    });
+  }
+
+  protected choose(event: Event): void {
+    this.image = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
   protected submit(): void {
-    if (this.form.invalid) {
+    const version = this.version();
+
+    if (this.form.invalid || version === null) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.errorMessage.set(null);
+    this.conflict.set(false);
     this.saving.set(true);
 
-    const { sku, name, description, price } = this.form.getRawValue();
+    const sku = this.sku();
 
     this.catalog
-      .updateProduct({ sku, name, description, price })
-      .pipe(finalize(() => this.saving.set(false)))
+      .updateProduct(sku, { ...this.form.getRawValue(), version })
+      .pipe(
+        switchMap(() => {
+          this.version.set(version + 1);
+          return this.image ? this.catalog.uploadImage(sku, this.image) : of(null);
+        }),
+        finalize(() => this.saving.set(false)),
+      )
       .subscribe({
         next: () => {
           this.notifications.success(`Product ${sku} updated.`);
-          this.router.navigateByUrl('/catalog');
+          this.router.navigateByUrl('/console/catalog');
         },
-        error: (error) => this.errorMessage.set(extractErrorMessage(error)),
+        error: (error) => {
+          this.errorMessage.set(extractErrorMessage(error));
+          this.conflict.set(error instanceof HttpErrorResponse && error.status === 409);
+        },
       });
   }
 }

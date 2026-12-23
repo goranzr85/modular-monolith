@@ -16,6 +16,7 @@ public class Product
     public string Description { get; private set; }
     public Price Price { get; private set; }
     public uint StockQuantity { get; private set; }
+    public long Version { get; private set; }
 
     private Product()
     {
@@ -48,6 +49,11 @@ public class Product
             Description = description,
             Price = price
         };
+    }
+
+    internal void MarkVersion(long version)
+    {
+        Version = version;
     }
 
     internal void IncreaseStock(uint quantity)

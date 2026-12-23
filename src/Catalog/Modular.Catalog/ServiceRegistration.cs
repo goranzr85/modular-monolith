@@ -4,6 +4,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Catalog.UseCases.Change;
 using Modular.Catalog.UseCases.Create;
+using Modular.Catalog.UseCases.Get;
+using Modular.Catalog.UseCases.Images.Get;
+using Modular.Catalog.UseCases.Images.Upload;
+using Modular.Catalog.UseCases.List;
 using Modular.Common;
 
 namespace Modular.Catalog;
@@ -32,6 +36,10 @@ public static class ServiceRegistration
 
         services.AddScoped<CreateProductCommandHandler>();
         services.AddScoped<ChangeProductCommandHandler>();
+        services.AddScoped<UploadProductImageCommandHandler>();
+        services.AddScoped<ListProductsQueryHandler>();
+        services.AddScoped<GetProductQueryHandler>();
+        services.AddScoped<GetProductImageQueryHandler>();
 
         return services;
     }

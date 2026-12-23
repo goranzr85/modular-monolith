@@ -64,7 +64,7 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             {
                 await PublishUntilConfirmedAsync(publisher, logger, message, @event, cancellationToken);
             }
-            else if (@event.Data is not (ProductCreated or ProductDelisted))
+            else if (@event.Data is not (ProductCreated or ProductDetailsChanged or ProductDelisted))
             {
                 string eventType = @event.Data.GetType().Name;
                 logger.LogError("Event {EventId} of type {EventType} has no integration event mapping; recorded as failed.",

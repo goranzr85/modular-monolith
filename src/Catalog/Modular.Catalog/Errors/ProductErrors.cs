@@ -8,7 +8,17 @@ public static class ProductErrors
         Error.NotFound("Product.NotFound", $"Product with SKU '{sku}' was not found.");
 
     public static Error ProductAlreadyExists(string sku) =>
-        Error.Failure("Product.AlreadyExists", $"Product with SKU '{sku}' already exists.");
+        Error.Conflict("Product.AlreadyExists", $"Product with SKU '{sku}' already exists.");
+
+    public static Error ProductChangedByOthers(string sku) =>
+        Error.Conflict("Product.VersionConflict", $"Product with SKU '{sku}' was changed by somebody else. Load it again.");
+
+    public static Error ImageNotFound(string sku) =>
+        Error.NotFound("Product.ImageNotFound", $"Product with SKU '{sku}' has no image.");
+
+    public static Error NotAnImage() => Error.Validation("Product.NotAnImage", "The file is not a JPEG, PNG or WebP image.");
+
+    public static Error ImageTooLarge() => Error.Validation("Product.ImageTooLarge", "The image can be at most 1 MB.");
 
     public static Error ProductNotCreated(string sku) => Error.Failure("Product.Failure", $"Creating product with SKU '{sku}' failed.");
 

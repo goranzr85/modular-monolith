@@ -1,7 +1,6 @@
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Catalog.IntegrationEvents;
-using Modular.Common;
 using Modular.Warehouse.UseCases.Products.Models;
 using Xunit;
 
@@ -26,7 +25,7 @@ public sealed class ProductCreatedNotificationHandlerTests
         IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
 
         string sku = NewSku();
-        ProductCreatedIntegrationEvent createdEvent = new(sku, "Test Product", "A product used for testing.", Price.Create(9.99m).Value);
+        ProductChangedIntegrationEvent createdEvent = new(sku, "Test Product", "A product used for testing.", 9.99m, 1);
 
         await app.Publisher.PublishAsync(createdEvent);
 
@@ -46,7 +45,7 @@ public sealed class ProductCreatedNotificationHandlerTests
         IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
 
         string sku = NewSku();
-        ProductCreatedIntegrationEvent createdEvent = new(sku, "Test Product", "A product used for testing.", Price.Create(9.99m).Value);
+        ProductChangedIntegrationEvent createdEvent = new(sku, "Test Product", "A product used for testing.", 9.99m, 1);
 
         await app.Publisher.PublishAsync(createdEvent);
 

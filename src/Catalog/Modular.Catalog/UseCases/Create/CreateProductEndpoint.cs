@@ -18,13 +18,14 @@ public sealed class CreateProductEndpoint : ICarterModule
 
             ErrorOr<Unit> response = await handler.Handle(command, cancellationToken);
 
-            return response.ToResult((sku) => Results.Created($"/api/products/{sku}", sku));
+            return response.ToResult(_ => Results.Created($"/api/products/{command.Sku}", command.Sku));
         })
         .WithName("CreateProduct")
         .WithTags(Constants.EndpointTag)
         .Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status500InternalServerError)
         .Produces(StatusCodes.Status201Created)
+        .Produces(StatusCodes.Status409Conflict)
         .RequireAuthorization(policy => policy.RequirePermission(Permissions.CatalogCreate));
     }
 }

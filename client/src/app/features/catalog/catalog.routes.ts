@@ -14,7 +14,7 @@ export const CATALOG_ROUTES: Routes = [
     data: { permission: PERMISSIONS.catalog.create },
   },
   {
-    path: 'edit',
+    path: 'edit/:sku',
     component: EditProductComponent,
     canActivate: [authGuard],
     data: { permission: PERMISSIONS.catalog.update },

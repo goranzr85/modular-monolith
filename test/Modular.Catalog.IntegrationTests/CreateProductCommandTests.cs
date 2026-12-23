@@ -17,7 +17,7 @@ public sealed class CreateProductCommandTests
         _fixture = fixture;
     }
 
-    private static string NewSku() => Guid.NewGuid().ToString("N")[..12];
+    private static string NewSku() => Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
 
     [Fact]
     public async Task Handle_WithNewSku_PersistsProductAndOutboxMessage()
@@ -64,7 +64,7 @@ public sealed class CreateProductCommandTests
         ErrorOr<Unit> secondResult = await handler.Handle(command, CancellationToken.None);
 
         Assert.True(secondResult.IsError);
-        Assert.Equal(ErrorType.Failure, secondResult.FirstError.Type);
+        Assert.Equal(ErrorType.Conflict, secondResult.FirstError.Type);
         Assert.Equal("Product.AlreadyExists", secondResult.FirstError.Code);
 
         int productCount = await dbContext.Products.AsNoTracking().CountAsync(p => p.Sku == sku);

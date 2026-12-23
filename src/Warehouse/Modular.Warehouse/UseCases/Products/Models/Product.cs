@@ -12,13 +12,24 @@ public sealed class Product
     public required string Sku { get; set; }
     public required string Name { get; set; }
     public uint Quantity { get; set; }
+    public decimal Price { get; set; }
+    public long CatalogVersion { get; set; }
     public bool IsDelisted { get; set; }
 
     public void Apply(ProductCreated productCreated)
     {
         Sku = productCreated.Sku;
         Name = productCreated.Name;
+        Price = productCreated.Price;
+        CatalogVersion = productCreated.Version;
         Quantity = 0;
+    }
+
+    public void Apply(ProductDetailsChanged productDetailsChanged)
+    {
+        Name = productDetailsChanged.Name;
+        Price = productDetailsChanged.Price;
+        CatalogVersion = productDetailsChanged.Version;
     }
 
     public void Apply(ProductReceived productReceived)

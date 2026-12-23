@@ -1,6 +1,8 @@
 ﻿namespace Modular.Warehouse.SourceModels;
 
-public record class ProductCreated(string Sku, string Name, DateTimeOffset OccuredOnUtc);
+public record class ProductCreated(string Sku, string Name, DateTimeOffset OccuredOnUtc, decimal Price = 0, long Version = 0);
+
+public sealed record ProductDetailsChanged(string Sku, string Name, decimal Price, long Version, DateTimeOffset OccuredOnUtc);
 
 public sealed record ProductReceived(string Sku, uint Quantity, DateTimeOffset OccuredOnUtc);
 

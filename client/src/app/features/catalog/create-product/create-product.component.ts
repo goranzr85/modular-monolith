@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Observable, catchError, finalize, of, switchMap } from 'rxjs';
 import { CatalogService } from '../data/catalog.service';
 import { FormFieldComponent } from '../../../shared/ui/form-field/form-field.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { NotificationService } from '../../../core/services/notification.service';
-import { priceNonNegative } from '../../../shared/validators/custom-validators';
+import { pricePositive } from '../../../shared/validators/custom-validators';
 
 @Component({
   selector: 'app-create-product',
@@ -17,7 +17,7 @@ import { priceNonNegative } from '../../../shared/validators/custom-validators';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-xl">
-      <a routerLink=".." class="text-sm text-text-muted hover:text-text">&larr; Catalog</a>
+      <a routerLink="/console/catalog" class="text-sm text-text-muted hover:text-text">&larr; Catalog</a>
       <h1 class="mt-2 text-lg font-semibold text-text">New product</h1>
 
       @if (errorMessage(); as msg) {
@@ -50,20 +50,24 @@ import { priceNonNegative } from '../../../shared/validators/custom-validators';
           label="Price"
           [control]="form.controls.price"
           [required]="true"
-          hint="Zero is allowed on create; the backend rejects negative values."
         >
           <input
             formControlName="price"
             [id]="priceField.fieldId"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             class="app-input"
           />
         </app-form-field>
 
+        <div>
+          <label class="app-label" for="image">Image (JPEG, PNG or WebP, at most 1 MB)</label>
+          <input id="image" type="file" accept="image/jpeg,image/png,image/webp" class="app-input" (change)="choose($event)" />
+        </div>
+
         <div class="mt-2 flex justify-end gap-3">
-          <button app-button type="button" variant="secondary" routerLink="..">Cancel</button>
+          <button app-button type="button" variant="secondary" routerLink="/console/catalog">Cancel</button>
           <button app-button type="submit" variant="primary" [loading]="saving()" [disabled]="form.invalid">
             Create product
           </button>
@@ -78,15 +82,34 @@ export class CreateProductComponent {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
 
+  private image: File | null = null;
+
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    sku: ['', [Validators.required, Validators.maxLength(15)]],
+    sku: ['', [Validators.required, Validators.maxLength(15), Validators.pattern(/^[A-Z0-9-]+$/)]],
     name: ['', [Validators.required, Validators.maxLength(50)]],
     description: ['', [Validators.required]],
-    price: [0, [Validators.required, priceNonNegative()]],
+    price: [0, [Validators.required, pricePositive()]],
   });
+
+  private uploadChosenImage(sku: string): Observable<unknown> {
+    if (!this.image) {
+      return of(null);
+    }
+
+    return this.catalog.uploadImage(sku, this.image).pipe(
+      catchError((error) => {
+        this.notifications.error(`The image was not saved. ${extractErrorMessage(error)}`);
+        return of(null);
+      }),
+    );
+  }
+
+  protected choose(event: Event): void {
+    this.image = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -101,11 +124,14 @@ export class CreateProductComponent {
 
     this.catalog
       .createProduct({ sku, name, description, price })
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        switchMap(() => this.uploadChosenImage(sku)),
+        finalize(() => this.saving.set(false)),
+      )
       .subscribe({
         next: () => {
           this.notifications.success(`Product ${sku} created.`);
-          this.router.navigateByUrl('/catalog');
+          this.router.navigateByUrl('/console/catalog');
         },
         error: (error) => this.errorMessage.set(extractErrorMessage(error)),
       });

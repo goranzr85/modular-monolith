@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { WarehouseService } from '../data/warehouse.service';
 import { FormFieldComponent } from '../../../shared/ui/form-field/form-field.component';
@@ -9,8 +9,6 @@ import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { quantityPositive } from '../../../shared/validators/custom-validators';
 
-/** There's no stock-read endpoint — this is a blind adjustment, not an
- *  inventory view (docs/frontend-prd.md §2.4). */
 @Component({
   selector: 'app-receive-stock',
   standalone: true,
@@ -54,7 +52,7 @@ export class ReceiveStockComponent {
   protected readonly message = signal<{ kind: 'error' | 'success'; text: string } | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    sku: ['', [Validators.required]],
+    sku: [inject(ActivatedRoute).snapshot.queryParamMap.get('sku') ?? '', [Validators.required]],
     quantity: [1, [Validators.required, quantityPositive()]],
   });
 

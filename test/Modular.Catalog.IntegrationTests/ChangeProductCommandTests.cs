@@ -18,7 +18,7 @@ public sealed class ChangeProductCommandTests
         _fixture = fixture;
     }
 
-    private static string NewSku() => Guid.NewGuid().ToString("N")[..12];
+    private static string NewSku() => Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
 
     private static async Task<string> SeedProductAsync(CreateProductCommandHandler handler)
     {
@@ -39,7 +39,7 @@ public sealed class ChangeProductCommandTests
 
         string sku = await SeedProductAsync(createHandler);
 
-        ChangeProductCommand command = new(sku, "Updated Name", "Updated description.", 29.99m);
+        ChangeProductCommand command = new(sku, "Updated Name", "Updated description.", 29.99m, 1);
         ErrorOr<Unit> result = await handler.Handle(command, CancellationToken.None);
 
         Assert.False(result.IsError);
@@ -59,7 +59,7 @@ public sealed class ChangeProductCommandTests
         await using AsyncServiceScope scope = _fixture.Services.CreateAsyncScope();
         ChangeProductCommandHandler handler = scope.ServiceProvider.GetRequiredService<ChangeProductCommandHandler>();
 
-        ChangeProductCommand command = new(NewSku(), "Name", "Description", 9.99m);
+        ChangeProductCommand command = new(NewSku(), "Name", "Description", 9.99m, 1);
 
         ErrorOr<Unit> result = await handler.Handle(command, CancellationToken.None);
 
@@ -78,7 +78,7 @@ public sealed class ChangeProductCommandTests
 
         string sku = await SeedProductAsync(createHandler);
 
-        ChangeProductCommand command = new(sku, "Updated Name", "Updated description.", -5m);
+        ChangeProductCommand command = new(sku, "Updated Name", "Updated description.", -5m, 1);
         ErrorOr<Unit> result = await handler.Handle(command, CancellationToken.None);
 
         Assert.True(result.IsError);

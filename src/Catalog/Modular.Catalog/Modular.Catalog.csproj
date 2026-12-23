@@ -16,9 +16,5 @@
 	  <ProjectReference Include="..\Modular.Catalog.IntegrationEvents\Modular.Catalog.IntegrationEvents.csproj" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Folder Include="UseCases\Delisted\" />
-	</ItemGroup>
-
 
 </Project>

@@ -13,6 +13,7 @@ public sealed class CatalogDbContext : DbContext
     }
 
     public DbSet<Product> Products { get; set; }
+    public DbSet<ProductImage> ProductImages { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -44,7 +45,25 @@ public sealed class CatalogDbContext : DbContext
                 .HasConversion(priceConverter)
                 .IsRequired();
 
+            builder.Property(c => c.Version)
+                .IsConcurrencyToken();
+
             builder.ToTable("Products");
+        });
+
+        modelBuilder.Entity<ProductImage>(builder =>
+        {
+            builder.HasKey(c => c.Sku);
+            builder.Property(c => c.Sku).HasMaxLength(ProductRules.SkuMaxLength);
+            builder.Property(c => c.ContentType).HasMaxLength(20).IsRequired();
+            builder.Property(c => c.Content).IsRequired();
+            builder.Property(c => c.Hash).HasMaxLength(16).IsRequired();
+
+            builder.HasOne<Product>()
+                .WithOne()
+                .HasForeignKey<ProductImage>(c => c.Sku);
+
+            builder.ToTable("ProductImages");
         });
 
     }
