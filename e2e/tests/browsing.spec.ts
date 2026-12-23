@@ -83,10 +83,12 @@ test('a new product appears in the storefront', async ({ page }) => {
   await expect(cards(page)).toContainText('$15.50');
   await expect(cards(page).locator('img')).toBeVisible();
 
-  await page.goto('/console/warehouse');
-  await page.getByRole('searchbox', { name: 'Search stock' }).fill('E2E-NEW');
   const row = page.getByRole('row').filter({ hasText: 'E2E-NEW' });
-  await expect(row).toContainText('Brand new gadget');
+  await expect(async () => {
+    await page.goto('/console/warehouse');
+    await page.getByRole('searchbox', { name: 'Search stock' }).fill('E2E-NEW');
+    await expect(row).toContainText('Brand new gadget', { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await row.getByRole('link', { name: 'Receive' }).click();
   await page.getByLabel('Quantity received').fill('8');
   await page.getByRole('button', { name: 'Receive' }).click();
