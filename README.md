@@ -23,6 +23,7 @@ flowchart LR
 
 * **Outbox pattern:** domain state and events are saved in the same database transaction, then published to RabbitMQ by a background job, in order and with publisher confirms. Every message has a stable id, a failed consumer retries with pauses before the message is dead-lettered, and an unavailable broker loses nothing.
 * **Event sourcing:** the Warehouse module stores stock changes as an event stream with **Marten** and publishes them from a Marten subscription.
+* **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels, no sign-in) and the operator console under `/console`.
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
@@ -73,11 +74,19 @@ The Keycloak realm is imported from the repository with two local development us
 | `operator` | `operator` | The operator console |
 | `shopper` | `shopper` | No operator area |
 
+Browsing the storefront needs no account.
+
+### Sample data
+
+In development the API fills an empty Catalog with 24 products and images, and an empty Warehouse with stock for them. `Seed:Enabled` turns this on or off, and the API refuses to start with it in Production.
+
+**After pulling the storefront (slice 4), clear the local Postgres volume once.** Old SKUs can break the new SKU rule, and sample data is only written to empty modules. Stop the AppHost, remove the Postgres container, then run `docker volume ls` and `docker volume rm <the postgres-db-data volume of this project>`.
+
 Keycloak keeps no data volume, so a changed realm export is imported the next time the AppHost starts. A `keycloak-data` volume left from an earlier version is no longer used and can be removed with `docker volume rm`.
 
 ## Running the Tests
 
-The integration tests start their own containers, so Docker must be running:
+The integration and HTTP tests start their own containers, so Docker must be running:
 
 ```bash
 dotnet test modular-monolith.sln

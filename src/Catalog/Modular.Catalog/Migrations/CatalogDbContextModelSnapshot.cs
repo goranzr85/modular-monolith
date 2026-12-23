@@ -41,6 +41,10 @@ namespace Modular.Catalog.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("numeric");
 
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
                     b.HasKey("Sku");
 
                     b.HasIndex("Name");
@@ -49,6 +53,31 @@ namespace Modular.Catalog.Migrations
                         .IsUnique();
 
                     b.ToTable("Products", "Catalogs");
+                });
+
+            modelBuilder.Entity("Modular.Catalog.ProductImage", b =>
+                {
+                    b.Property<string>("Sku")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Sku");
+
+                    b.ToTable("ProductImages", "Catalogs");
                 });
 
             modelBuilder.Entity("Modular.Common.OutboxMessage", b =>
@@ -84,6 +113,15 @@ namespace Modular.Catalog.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("OutboxMessages", "Catalogs");
+                });
+
+            modelBuilder.Entity("Modular.Catalog.ProductImage", b =>
+                {
+                    b.HasOne("Modular.Catalog.Product", null)
+                        .WithOne()
+                        .HasForeignKey("Modular.Catalog.ProductImage", "Sku")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -12,10 +12,13 @@ using Modular.Common.Messaging;
 using Modular.Warehouse.UseCases.Products;
 using Modular.Warehouse.UseCases.Products.Adjusted.Decreased;
 using Modular.Warehouse.UseCases.Products.Adjusted.Increased;
-using Modular.Warehouse.UseCases.Products.Create;
+using Modular.Warehouse.UseCases.Products.Changed;
 using Modular.Warehouse.UseCases.Products.Models;
 using Modular.Warehouse.UseCases.Products.Receiving;
 using Modular.Warehouse.UseCases.Products.Shipping;
+using Modular.Warehouse.UseCases.Stock.Availability;
+using Modular.Warehouse.UseCases.Stock.Get;
+using Modular.Warehouse.UseCases.Stock.List;
 using Weasel.Core;
 
 namespace Modular.Warehouse;
@@ -25,6 +28,9 @@ public static class ServiceRegistration
     {
         services.AddValidatorsFromAssembly(typeof(ServiceRegistration).Assembly, includeInternalTypes: true);
 
+        services.AddScoped<ListStockQueryHandler>();
+        services.AddScoped<GetStockQueryHandler>();
+        services.AddScoped<GetAvailabilityQueryHandler>();
         services.AddScoped<ProductReceivingCommandHandler>();
         services.AddScoped<ProductShippingCommandHandler>();
         services.AddScoped<ManualProductStockIncreaseCommandHandler>();
@@ -49,8 +55,8 @@ public static class ServiceRegistration
 
     public static void AddWarehouseConsumers(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<ProductCreatedNotificationHandler>();
-        services.AddHostedService<RabbitMqConsumerHostedService<ProductCreatedNotificationHandler>>();
+        services.AddScoped<ProductChangedNotificationHandler>();
+        services.AddHostedService<RabbitMqConsumerHostedService<ProductChangedNotificationHandler>>();
 
         string? connectionString = configuration.GetConnectionString("eshop");
 

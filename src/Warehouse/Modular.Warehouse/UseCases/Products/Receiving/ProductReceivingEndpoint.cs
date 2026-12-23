@@ -12,7 +12,7 @@ public sealed class ProductReceivingEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/warehouse/received/{sku}", async (string sku, ProductReceivingRequest request, ProductReceivingCommandHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("/api/stock/{sku}/receive", async (string sku, ProductReceivingRequest request, ProductReceivingCommandHandler handler, CancellationToken cancellationToken) =>
         {
             ProductReceivingCommand command = new(sku, request.Quantity);
 

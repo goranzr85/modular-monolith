@@ -1,4 +1,5 @@
-﻿using Modular.Catalog.IntegrationEvents;
+using Modular.Catalog.IntegrationEvents;
+using Modular.Catalog.UseCases.Change.DomainEvents;
 using Modular.Catalog.UseCases.Create.DomainEvents;
 using Modular.Common.Events;
 
@@ -9,7 +10,8 @@ internal static class DomainToIntegrationEventConverter
     {
         return domainEvent switch
         {
-            ProductCreatedEvent productCreated => new ProductCreatedIntegrationEvent(productCreated.Sku, productCreated.Name, productCreated.Description, productCreated.Price),
+            ProductCreatedEvent created => new ProductChangedIntegrationEvent(created.Sku, created.Name, created.Description, created.Price, created.Version),
+            ProductChangedEvent changed => new ProductChangedIntegrationEvent(changed.Sku, changed.Name, changed.Description, changed.Price, changed.Version),
             _ => throw new InvalidOperationException($"Unknown domain event type: {domainEvent.GetType().Name}")
         };
     }

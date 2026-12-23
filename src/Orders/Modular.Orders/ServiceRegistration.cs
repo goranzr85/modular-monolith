@@ -9,7 +9,7 @@ using Modular.Orders.UseCases.Orders.Change.ChangeProductQuantity.Increase;
 using Modular.Orders.UseCases.Orders.Change.RemoveProducts;
 using Modular.Orders.UseCases.Orders.Create;
 using Modular.Orders.UseCases.Orders.Submitted;
-using Modular.Orders.UseCases.Products.Created;
+using Modular.Orders.UseCases.Products.Changed;
 using Modular.Orders.UseCases.Products.Received;
 
 namespace Modular.Orders;
@@ -43,7 +43,7 @@ public static class ServiceRegistration
 
     public static IServiceCollection AddOrderConsumers(this IServiceCollection services)
     {
-        services.AddScoped<ProductCreatedEventHandler>();
+        services.AddScoped<ProductChangedEventHandler>();
         services.AddScoped<ProductReceivedEventHandler>();
         services.AddScoped<OrderCreatedEventHandler>();
         services.AddScoped<OrderCanceledEventHandler>();
@@ -51,7 +51,7 @@ public static class ServiceRegistration
         services.AddScoped<OrderItemRemovedEventHandler>();
         services.AddScoped<OrderSubmittedOrchestration>();
 
-        services.AddHostedService<RabbitMqConsumerHostedService<ProductCreatedEventHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<ProductChangedEventHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<ProductReceivedEventHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<OrderCreatedEventHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<OrderCanceledEventHandler>>();

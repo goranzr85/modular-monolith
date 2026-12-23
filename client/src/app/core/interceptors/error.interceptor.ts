@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { catchError, throwError } from 'rxjs';
@@ -18,13 +18,15 @@ import { extractErrorMessage } from '../models/problem-details';
  * to the field/action it belongs to (docs/frontend-prd.md Appendix A) —
  * toasting those too would double up with that inline message.
  */
+export const SILENT_ERRORS = new HttpContextToken<boolean>(() => false);
+
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const notifications = inject(NotificationService);
   const keycloak = inject(Keycloak);
 
   return next(req).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse) {
+      if (error instanceof HttpErrorResponse && !req.context.get(SILENT_ERRORS)) {
         if (error.status === 401) {
           notifications.error('Your session has expired. Please sign in again.');
           void keycloak.login({ redirectUri: window.location.href });

@@ -82,6 +82,9 @@ namespace Modular.Orders.Migrations
                     b.Property<long>("StockQuantity")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name");

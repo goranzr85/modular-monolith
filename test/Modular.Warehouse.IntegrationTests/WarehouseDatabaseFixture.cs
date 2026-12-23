@@ -90,8 +90,8 @@ public sealed class WarehouseDatabaseFixture : IAsyncLifetime
         services.AddSingleton(connection);
         services.AddSingleton<IIntegrationEventPublisher, RabbitMqIntegrationEventPublisher>();
 
-        services.AddScoped<Modular.Warehouse.UseCases.Products.Create.ProductCreatedNotificationHandler>();
-        services.AddHostedService<RabbitMqConsumerHostedService<Modular.Warehouse.UseCases.Products.Create.ProductCreatedNotificationHandler>>();
+        services.AddScoped<Modular.Warehouse.UseCases.Products.Changed.ProductChangedNotificationHandler>();
+        services.AddHostedService<RabbitMqConsumerHostedService<Modular.Warehouse.UseCases.Products.Changed.ProductChangedNotificationHandler>>();
 
         ServiceProvider provider = services.BuildServiceProvider();
 

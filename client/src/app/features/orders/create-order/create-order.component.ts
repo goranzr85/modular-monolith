@@ -235,7 +235,7 @@ export class CreateOrderComponent {
             `${customer.firstName} ${customer.lastName}`,
             items.map((i) => ({ productId: i.productId, quantity: i.quantity, price: i.price })),
           );
-          this.router.navigate(['/orders/workspace', orderId]);
+          this.router.navigate(['/console/orders/workspace', orderId]);
         },
         error: (error) => this.errorMessage.set(extractErrorMessage(error)),
       });

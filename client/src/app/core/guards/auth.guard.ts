@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
-import { createAuthGuard, AuthGuardData } from 'keycloak-angular';
+import { CanActivateFn, Router } from '@angular/router';
+import Keycloak from 'keycloak-js';
+import { KeycloakSession } from '../auth/keycloak-session.service';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -9,14 +10,14 @@ import { environment } from '../../../environments/environment';
  *   { permission: ['order:create', 'order:update'] } — any one of these required
  * Omit `permission` entirely for "just needs to be signed in".
  */
-const isAccessAllowed = async (
-  route: ActivatedRouteSnapshot,
-  state: RouterStateSnapshot,
-  authData: AuthGuardData,
-) => {
-  const { authenticated, grantedRoles, keycloak } = authData;
+export const authGuard: CanActivateFn = async (route, state) => {
+  const keycloak = inject(Keycloak);
+  const router = inject(Router);
+  const session = inject(KeycloakSession);
 
-  if (!authenticated) {
+  await session.ready();
+
+  if (!keycloak.authenticated) {
     await keycloak.login({ redirectUri: window.location.origin + state.url });
     return false;
   }
@@ -27,15 +28,7 @@ const isAccessAllowed = async (
   }
 
   const requiredList = Array.isArray(required) ? required : [required];
-  const granted = grantedRoles.resourceRoles[environment.keycloak.clientId] ?? [];
-  const allowed = requiredList.some((p) => granted.includes(p));
+  const granted = keycloak.resourceAccess?.[environment.keycloak.clientId]?.roles ?? [];
 
-  if (!allowed) {
-    const router = inject(Router);
-    return router.parseUrl('/forbidden');
-  }
-
-  return true;
+  return requiredList.some((p) => granted.includes(p)) || router.parseUrl('/forbidden');
 };
-
-export const authGuard: CanActivateFn = createAuthGuard(isAccessAllowed);

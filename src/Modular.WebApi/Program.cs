@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Modular.Authorization;
 using Modular.Catalog;
 using Modular.Catalog.Infrastructure;
+using Modular.Catalog.Seeding;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
 using Modular.Customers;
@@ -13,6 +14,7 @@ using Modular.Notifications.Infrastructure;
 using Modular.Orders;
 using Modular.Payments;
 using Modular.Warehouse;
+using Modular.Warehouse.Seeding;
 using Modular.WebApi;
 using Modular.WebApi.MIddlewares;
 
@@ -21,6 +23,13 @@ const string AngularClientCorsPolicy = "AngularClient";
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+bool seedEnabled = builder.Configuration.GetValue("Seed:Enabled", builder.Environment.IsDevelopment());
+
+if (seedEnabled && builder.Environment.IsProduction())
+{
+    throw new InvalidOperationException("Seed:Enabled is not allowed in Production.");
+}
 
 builder.Services.AddSwagger(builder.Configuration);
 
@@ -96,6 +105,12 @@ using (IServiceScope scope = app.Services.CreateScope())
     await sp.GetRequiredService<Modular.Warehouse.OrderDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<CustomerDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
+}
+
+if (seedEnabled)
+{
+    await app.Services.SeedCatalogAsync();
+    await app.Services.SeedWarehouseAsync();
 }
 
 app.MapDefaultEndpoints();

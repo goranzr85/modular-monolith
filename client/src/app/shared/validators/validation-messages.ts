@@ -25,7 +25,6 @@ export function getValidationMessage(errors: ValidationErrors | null, label: str
     const { min } = errors['min'];
     return `${label} must be ${min} or greater.`;
   }
-  if (errors['priceNonNegative']) return `${label} can't be negative.`;
   if (errors['pricePositive']) return `${label} must be greater than 0.`;
   if (errors['quantityPositive']) return `${label} must be a whole number greater than 0.`;
   if (errors['atLeastOneContact']) return 'Provide an email or a phone number.';

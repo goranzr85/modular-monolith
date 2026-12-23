@@ -14,25 +14,25 @@ const CARDS: HomeCard[] = [
   {
     title: 'Catalog',
     description: 'Create and update product listings.',
-    path: '/catalog',
+    path: '/console/catalog',
     permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update],
   },
   {
     title: 'Customers',
     description: 'Register customers and manage their details.',
-    path: '/customers',
+    path: '/console/customers',
     permissions: [PERMISSIONS.customer.view, PERMISSIONS.customer.create, PERMISSIONS.customer.update],
   },
   {
     title: 'Orders',
     description: 'Place orders and drive them through fulfillment.',
-    path: '/orders',
+    path: '/console/orders',
     permissions: [PERMISSIONS.order.create, PERMISSIONS.order.update],
   },
   {
     title: 'Warehouse',
     description: 'Receive, ship, and adjust stock on hand.',
-    path: '/warehouse',
+    path: '/console/warehouse',
     permissions: [PERMISSIONS.warehouse.update],
   },
 ];

@@ -11,13 +11,13 @@ internal sealed class ChangeProductCommandValidator : AbstractValidator<ChangePr
     public ChangeProductCommandValidator()
     {
         RuleFor(x => x.Sku).NotEmpty();
-        RuleFor(x => x.Name).NotEmpty();
+        RuleFor(x => x.Name).ValidName();
         RuleFor(x => x.Description).NotEmpty();
-        RuleFor(x => x.Price).GreaterThan(0);
+        RuleFor(x => x.Price).ValidPrice();
     }
 }
 
-internal sealed record ChangeProductCommand(string Sku, string Name, string Description, decimal Price)
+internal sealed record ChangeProductCommand(string Sku, string Name, string Description, decimal Price, long Version)
 {
 }
 
@@ -49,6 +49,11 @@ internal sealed class ChangeProductCommandHandler
             return ProductErrors.ProductNotFound(request.Sku);
         }
 
+        if (product.Version != request.Version)
+        {
+            return ProductErrors.ProductChangedByOthers(request.Sku);
+        }
+
         ErrorOr<Price> priceResult = Price.Create(request.Price);
 
         if (priceResult.IsError)
@@ -56,10 +61,16 @@ internal sealed class ChangeProductCommandHandler
             return priceResult.FirstError;
         }
 
-        product.Change(request.Sku, request.Name, request.Description, priceResult.Value);
+        product.Change(request.Name, request.Description, priceResult.Value);
 
-        _catalogDbContext.Update(product);
-        await _catalogDbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _catalogDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ProductErrors.ProductChangedByOthers(request.Sku);
+        }
 
         return Unit.Value;
     }

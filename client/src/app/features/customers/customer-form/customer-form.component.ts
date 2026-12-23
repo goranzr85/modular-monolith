@@ -25,7 +25,7 @@ function emptyToNull(value: string): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-2xl">
-      <a routerLink="/customers" class="text-sm text-text-muted hover:text-text">&larr; Customers</a>
+      <a routerLink="/console/customers" class="text-sm text-text-muted hover:text-text">&larr; Customers</a>
       <h1 class="mt-2 text-lg font-semibold text-text">{{ isEdit() ? 'Edit customer' : 'New customer' }}</h1>
 
       @if (errorMessage(); as msg) {
@@ -135,7 +135,7 @@ function emptyToNull(value: string): string | null {
           </div>
 
           <div class="mt-2 flex justify-end gap-3 border-t border-border pt-4">
-            <button app-button type="button" variant="secondary" routerLink="/customers">Cancel</button>
+            <button app-button type="button" variant="secondary" routerLink="/console/customers">Cancel</button>
             <button app-button type="submit" variant="primary" [loading]="saving()">
               {{ isEdit() ? 'Save changes' : 'Register customer' }}
             </button>
@@ -255,7 +255,7 @@ export class CustomerFormComponent {
       next: (response) => {
         this.notifications.success(id ? 'Customer updated.' : 'Customer registered.');
         const newId = id ?? (response as { customerId: string }).customerId;
-        this.router.navigate(['/customers', newId]);
+        this.router.navigate(['/console/customers', newId]);
       },
       error: (error) => this.errorMessage.set(extractErrorMessage(error)),
     });

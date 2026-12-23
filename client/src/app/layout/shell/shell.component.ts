@@ -3,7 +3,6 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
-import { ToastContainerComponent } from '../../shared/ui/toast/toast-container.component';
 
 interface NavItem {
   label: string;
@@ -12,26 +11,27 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Catalog', path: '/catalog', permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
+  { label: 'Catalog', path: '/console/catalog', permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
   {
     label: 'Customers',
-    path: '/customers',
+    path: '/console/customers',
     permissions: [PERMISSIONS.customer.view, PERMISSIONS.customer.create, PERMISSIONS.customer.update],
   },
-  { label: 'Orders', path: '/orders', permissions: [PERMISSIONS.order.create, PERMISSIONS.order.update] },
-  { label: 'Warehouse', path: '/warehouse', permissions: [PERMISSIONS.warehouse.update] },
+  { label: 'Orders', path: '/console/orders', permissions: [PERMISSIONS.order.create, PERMISSIONS.order.update] },
+  { label: 'Warehouse', path: '/console/warehouse', permissions: [PERMISSIONS.warehouse.update] },
 ];
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggleComponent, ToastContainerComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-full flex flex-col">
       <header class="border-b border-border bg-surface">
         <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-          <a routerLink="/" class="font-semibold tracking-tight text-text">Operator Console</a>
+          <a routerLink="/console" class="font-semibold tracking-tight text-text">Operator Console</a>
+          <a routerLink="/" class="text-sm text-text-muted hover:text-text">Storefront</a>
 
           <nav class="flex flex-1 items-center gap-1">
             @for (item of visibleNavItems(); track item.path) {
@@ -64,7 +64,6 @@ const NAV_ITEMS: NavItem[] = [
         <router-outlet />
       </main>
 
-      <app-toast-container />
     </div>
   `,
 })

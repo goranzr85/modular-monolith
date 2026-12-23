@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 
 A learning/reference project demonstrating a **modular monolith** architecture in .NET 10 with an Angular 22
-client: asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Warehouse
+client (a public storefront and an operator console): asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Warehouse
 module), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
 layer. See `README.md` for the feature list and the roadmap (frontend unit tests and Serilog do not exist
 yet, so don't assume they do).
@@ -66,6 +66,17 @@ Endpoints are Carter modules (`ICarterModule`) mapped in one file per use case, 
    registered in the module's `ServiceRegistration.cs`; a new handler must be added there.
 3. Endpoints require permission via `RequireAuthorization(policy => policy.RequirePermission(Permissions.X))`,
    where `Permissions` is a per-module static class of `"module:action"` strings.
+
+List endpoints take `?page=1&pageSize=20&search=` and answer with `PagedResult<T>`
+(`Modular.Common.Paging` validates them). Public endpoints say `.AllowAnonymous()` and never return a stock
+quantity; shoppers get the label from `GET /api/availability`.
+
+Catalog publishes one `ProductChanged` message with the full current state and a growing `Version`; editing
+a product sends the version that was read, and an older one gets 409. Warehouse and Orders keep a copy and
+ignore versions that are not newer. Until slice 6 nothing is reserved, so available equals on hand.
+
+`Seed:Enabled` (default in development, refused in Production) fills empty Catalog and Warehouse modules
+(`CatalogSeeder`, `WarehouseSeeder`; the two SKU lists must match).
 
 ### Domain events → integration events (outbox pattern)
 
@@ -136,7 +147,8 @@ host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedInteg
 ### Testing
 
 `test/` has one xUnit integration test project per module. They call handlers and consumers directly against
-real Postgres/RabbitMQ containers; there are no HTTP-level tests. `test/Modular.ArchitectureTests` needs
+real Postgres/RabbitMQ containers. `test/Modular.WebApi.IntegrationTests` starts the whole host over HTTP
+with a test sign-in (`X-Test-Permissions` header) instead of Keycloak. `test/Modular.ArchitectureTests` needs
 no Docker and enforces the module rules of `docs/spec.md` section 2 (project references, type
 dependencies, use case namespaces, endpoint permissions, internal handlers, schemas). A new module project
 must be reachable through its references, and new rules get no exceptions. `.github/workflows/pr-build-test.yml`

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ShellComponent } from './layout/shell/shell.component';
+import { RouterOutlet } from '@angular/router';
+import { ToastContainerComponent } from './shared/ui/toast/toast-container.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [ShellComponent],
+  imports: [RouterOutlet, ToastContainerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<app-shell />',
+  template: '<router-outlet /><app-toast-container />',
 })
 export class App {}

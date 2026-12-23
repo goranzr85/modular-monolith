@@ -12,7 +12,7 @@ public sealed class ManualProductStockIncreasedEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/warehouse/increased/{sku}", async (string sku, ProductAdjustedRequest request, ManualProductStockIncreaseCommandHandler handler, CancellationToken cancellationToken) =>
+        app.MapPost("/api/stock/{sku}/increase", async (string sku, ProductAdjustedRequest request, ManualProductStockIncreaseCommandHandler handler, CancellationToken cancellationToken) =>
         {
             ManualProductStockIncreaseCommand command = new(sku, request.Quantity, request.Reason);
 
