@@ -19,7 +19,7 @@ COPY ["src/Modular.WebApi/Modular.WebApi.csproj", "src/Modular.WebApi/"]
 COPY ["src/Catalog/Modular.Catalog.Infrastructure/Modular.Catalog.Infrastructure.csproj", "src/Catalog/Modular.Catalog.Infrastructure/"]
 COPY ["src/Common/Modular.Common/Modular.Common.csproj", "src/Common/Modular.Common/"]
 COPY ["src/Catalog/Modular.Catalog/Modular.Catalog.csproj", "src/Catalog/Modular.Catalog/"]
-COPY ["src/Catalog/Modular.ProductIntegrationEvents/Modular.Catalog.IntegrationEvents.csproj", "src/Catalog/Modular.ProductIntegrationEvents/"]
+COPY ["src/Catalog/Modular.Catalog.IntegrationEvents/Modular.Catalog.IntegrationEvents.csproj", "src/Catalog/Modular.Catalog.IntegrationEvents/"]
 COPY ["src/Customers/Modular.Customers/Modular.Customers.csproj", "src/Customers/Modular.Customers/"]
 COPY ["src/Customers/Modular.Customers.IntegrationEvents/Modular.Customers.IntegrationEvents.csproj", "src/Customers/Modular.Customers.IntegrationEvents/"]
 COPY ["src/modular-monolith.ServiceDefaults/modular-monolith.ServiceDefaults.csproj", "src/modular-monolith.ServiceDefaults/"]
@@ -29,7 +29,7 @@ COPY ["src/Orders/Modular.Orders.Infrastructure/Modular.Orders.Infrastructure.cs
 COPY ["src/Orders/Modular.Orders/Modular.Orders.csproj", "src/Orders/Modular.Orders/"]
 COPY ["src/Payments/Modular.Payments.IntegrationEvents/Modular.Payments.IntegrationEvents.csproj", "src/Payments/Modular.Payments.IntegrationEvents/"]
 COPY ["src/Warehouse/Modular.Warehouse.IntegrationEvents/Modular.Warehouse.IntegrationEvents.csproj", "src/Warehouse/Modular.Warehouse.IntegrationEvents/"]
-COPY ["src/Orders/Modular.Orders.IntegrationEvents/Modular.Orders.Integrations.csproj", "src/Orders/Modular.Orders.IntegrationEvents/"]
+COPY ["src/Orders/Modular.Orders.IntegrationEvents/Modular.Orders.IntegrationEvents.csproj", "src/Orders/Modular.Orders.IntegrationEvents/"]
 COPY ["src/Warehouse/Modular.Warehouse/Modular.Warehouse.csproj", "src/Warehouse/Modular.Warehouse/"]
 RUN dotnet restore "./src/Modular.WebApi/Modular.WebApi.csproj"
 COPY . .

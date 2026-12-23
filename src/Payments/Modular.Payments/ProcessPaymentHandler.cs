@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Modular.Common.Events;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Modular.Payments.IntegrationEvents;
 
 namespace Modular.Payments;
 
-public class ProcessPaymentHandler : IIntegrationEventConsumer<ProcessPayment>
+internal sealed class ProcessPaymentHandler : IIntegrationEventConsumer<ProcessPayment>
 {
     private readonly IIntegrationEventPublisher _publisher;
     private readonly IPaymentGatewayClient _paymentGateway;

@@ -1,7 +1,7 @@
 ﻿using Modular.Common;
 using Modular.Common.Events;
 
-namespace Modular.Orders.Integrations;
+namespace Modular.Orders.IntegrationEvents;
 public sealed class OrderShippedIntegrationEvent : IIntegrationEvent
 {
     public Guid OrderId { get; set; }

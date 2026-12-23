@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Modular.Common.Messaging;
 using Modular.Notifications.Infrastructure.NotificationSenders;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Newtonsoft.Json;
 using Quartz;
 

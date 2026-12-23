@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Modular.Common.Events;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Modular.Orders.UseCases.Orders.Models;
 using Modular.Payments.IntegrationEvents;
 using Modular.Warehouse.IntegrationEvents;

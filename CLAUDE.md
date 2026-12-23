@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A learning/reference project demonstrating a **modular monolith** architecture in .NET 10 with an Angular 22
 client: asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Warehouse
 module), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
-layer. See `README.md` for the feature list and the roadmap (frontend unit tests, architecture tests and
-Serilog do not exist yet, so don't assume they do).
+layer. See `README.md` for the feature list and the roadmap (frontend unit tests and Serilog do not exist
+yet, so don't assume they do).
 
 ## Commands
 
@@ -38,10 +38,8 @@ some subset of:
   `Authorization/Permissions.cs`, `Errors/`, `Migrations/`, and the module's own `DbContext`.
 - `Modular.<Module>.Infrastructure` — background jobs (Quartz) and the domain→integration event converter
   for that module. Warehouse and Payments don't have one; Catalog, Customers, Orders and Notifications do.
-- `Modular.<Module>.IntegrationEvents` (or `Modular.<Module>Integrations` — naming isn't fully consistent
-  across modules, check the actual `.csproj` name) — the public contracts (`IIntegrationEvent` records)
-  that other modules are allowed to reference. This is the only piece of a module another module should
-  depend on directly.
+- `Modular.<Module>.IntegrationEvents` — the public contracts (`IIntegrationEvent` records) that other
+  modules are allowed to reference. This is the only piece of a module another module may depend on.
 
 `Modular.WebApi` is the single deployable host: it references every module's registration extension
 (`RegisterCatalogModule`, `RegisterOrderModule`, `AddWarehouse`, `RegisterNotificationsModule`,
@@ -104,8 +102,9 @@ several of its own domain-event types are consumed back within the Orders module
 publish Orders' outbox messages. Its registration method is also misnamed `RegisterCatalogsBackgroundJobs`
 (in `Modular.Orders.Infrastructure`), and its job key is `CatalogProcessOutboxMessagesJob`.
 
-When adding a new domain event that should cross module boundaries: add the domain event, add its public
-integration event record in `Modular.<Module>.IntegrationEvents`, and add a case to that module's
+When adding a new domain event that should cross module boundaries: add the domain event in the core
+project, add a separate public integration event record in `Modular.<Module>.IntegrationEvents` (no type
+may be both), and add a case to that module's
 `DomainToIntegrationEventConverter` — the outbox job throws `InvalidOperationException` for unmapped event
 types, so a missed case is a runtime failure, not a compile error.
 
@@ -128,7 +127,10 @@ host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedInteg
 ### Testing
 
 `test/` has one xUnit integration test project per module. They call handlers and consumers directly against
-real Postgres/RabbitMQ containers; there are no HTTP-level tests. `.github/workflows/pr-build-test.yml`
+real Postgres/RabbitMQ containers; there are no HTTP-level tests. `test/Modular.ArchitectureTests` needs
+no Docker and enforces the module rules of `docs/spec.md` section 2 (project references, type
+dependencies, use case namespaces, endpoint permissions, internal handlers, schemas). A new module project
+must be reachable through its references, and new rules get no exceptions. `.github/workflows/pr-build-test.yml`
 builds and tests every pull request to `main`, builds the client and runs the Playwright tests in `e2e/`.
 
 ### Authorization

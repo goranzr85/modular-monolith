@@ -1,5 +1,5 @@
 ﻿using Modular.Common.Events;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Newtonsoft.Json;
 
 namespace Modular.Notifications.Orders;

@@ -19,8 +19,12 @@ export const CUSTOMERS_ROUTES: Routes = [
     canActivate: [authGuard],
     data: { permission: PERMISSIONS.customer.create },
   },
-  // No permission required — matches the backend's GET /api/customers/id, which is auth-only.
-  { path: ':id', component: CustomerDetailComponent, canActivate: [authGuard] },
+  {
+    path: ':id',
+    component: CustomerDetailComponent,
+    canActivate: [authGuard],
+    data: { permission: PERMISSIONS.customer.view },
+  },
   {
     path: ':id/edit',
     component: CustomerFormComponent,

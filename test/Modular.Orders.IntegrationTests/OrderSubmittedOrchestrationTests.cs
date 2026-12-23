@@ -2,7 +2,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Modular.Orders.UseCases.Orders.Create;
 using Modular.Orders.UseCases.Orders.Models;
 using Modular.Orders.UseCases.Orders.Submitted;

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Modular.Common;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Modular.Payments.IntegrationEvents;
 using RabbitMQ.Client;
 using Testcontainers.RabbitMq;

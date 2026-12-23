@@ -2,7 +2,7 @@ using ErrorOr;
 using Modular.Common;
 using Modular.Common.User;
 using Modular.Customers.Errors;
-using Modular.Customers.IntegrationEvents;
+using Modular.Customers.Models.DomainEvents;
 using FullName = Modular.Common.User.FullName;
 using Address = Modular.Common.User.Address;
 
@@ -45,10 +45,10 @@ public sealed class Customer : AggregateRoot
         }
 
         RaiseEvent(new CustomerChangedShippingAddressEvent(Id,
-            new IntegrationEvents.Address(newShipingAddress.Street,
+            newShipingAddress.Street,
             newShipingAddress.City,
             newShipingAddress.State,
-            newShipingAddress.Zip)));
+            newShipingAddress.Zip));
 
         ShippingAddress = newShipingAddress;
     }
@@ -61,9 +61,9 @@ public sealed class Customer : AggregateRoot
         }
 
         RaiseEvent(new CustomerChangedContactInformationEvent(Id,
-            new ContactInfo(contact.Email,
-                contact.Phone,
-                contact.PrimaryContactType)));
+            contact.Email,
+            contact.Phone,
+            contact.PrimaryContactType));
 
         Contact = contact;
     }
@@ -76,9 +76,9 @@ public sealed class Customer : AggregateRoot
         }
 
         RaiseEvent(new CustomerChangedNameEvent(Id,
-            new IntegrationEvents.FullName(fullName.FirstName,
+            fullName.FirstName,
             fullName.MiddleName,
-            fullName.LastName)));
+            fullName.LastName));
 
         FullName = fullName;
 
@@ -106,9 +106,9 @@ public sealed class Customer : AggregateRoot
         Customer customer = new(id, fullName, address, shippingAddress ?? address, contact);
 
         customer.RaiseEvent(new CustomerCreatedEvent(id,
-            new IntegrationEvents.FullName(fullName.FirstName, fullName.MiddleName, fullName.LastName),
-            new IntegrationEvents.Address(address.Street, address.City, address.State, address.Zip),
-            new ContactInfo(contact.Email, contact.Phone, contact.PrimaryContactType)));
+            fullName.FirstName, fullName.MiddleName, fullName.LastName,
+            address.Street, address.City, address.State, address.Zip,
+            contact.Email, contact.Phone, contact.PrimaryContactType));
 
         return customer;
     }
