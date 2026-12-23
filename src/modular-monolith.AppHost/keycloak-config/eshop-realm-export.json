@@ -27,7 +27,7 @@
   "oauth2DevicePollingInterval": 5,
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "rememberMe": false,
   "verifyEmail": false,
@@ -118,8 +118,6 @@
               "payment:view",
               "warehouse:view",
               "warehouse:update",
-              "customer:create",
-              "customer:update",
               "order:create",
               "order:update"
             ]
@@ -417,18 +415,6 @@
         },
         {
           "name": "warehouse:update",
-          "composite": false,
-          "clientRole": true,
-          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
-        },
-        {
-          "name": "customer:create",
-          "composite": false,
-          "clientRole": true,
-          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
-        },
-        {
-          "name": "customer:update",
           "composite": false,
           "clientRole": true,
           "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"

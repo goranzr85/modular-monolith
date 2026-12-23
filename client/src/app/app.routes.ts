@@ -7,6 +7,7 @@ import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { ShellComponent } from './layout/shell/shell.component';
 import { StorefrontLayoutComponent } from './layout/storefront/storefront-layout.component';
 import { ProductListComponent } from './features/storefront/product-list/product-list.component';
+import { CartPageComponent } from './features/storefront/cart-page/cart-page.component';
 import { ProductPageComponent } from './features/storefront/product-page/product-page.component';
 
 export const routes: Routes = [
@@ -16,6 +17,14 @@ export const routes: Routes = [
     children: [
       { path: '', component: ProductListComponent },
       { path: 'products/:sku', component: ProductPageComponent },
+      { path: 'cart', component: CartPageComponent },
+      {
+        path: 'checkout',
+        canActivate: [authGuard],
+        data: { permission: PERMISSIONS.customer.own },
+        loadComponent: () =>
+          import('./features/storefront/checkout-page/checkout-page.component').then((m) => m.CheckoutPageComponent),
+      },
     ],
   },
   {
@@ -33,7 +42,7 @@ export const routes: Routes = [
       {
         path: 'customers',
         canActivate: [authGuard],
-        data: { permission: [PERMISSIONS.customer.view, PERMISSIONS.customer.create, PERMISSIONS.customer.update] },
+        data: { permission: PERMISSIONS.customer.view },
         loadChildren: () => import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
       },
       {

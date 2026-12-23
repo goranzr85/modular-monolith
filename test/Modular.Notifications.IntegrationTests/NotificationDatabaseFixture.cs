@@ -72,9 +72,7 @@ public sealed class NotificationDatabaseFixture : IAsyncLifetime
         // doesn't rebind per DI container, so a later test's container touching Quartz-registered services
         // throws ObjectDisposedException once an earlier test's container has been disposed.
         // ProcessInboxMessagesJob is invoked directly in tests, not through the Quartz scheduler.
-        services.AddKeyedScoped<INotificationSender, EmailNotificationsSender>(EmailNotificationsSender.Key);
-        services.AddKeyedScoped<INotificationSender, SmsNotificationsSender>(SmsNotificationsSender.Key);
-        services.AddScoped<INotificationSender, NotificationSenderFactory>();
+        services.AddScoped<INotificationSender, EmailNotificationsSender>();
 
         ConnectionFactory factory = new() { Uri = new Uri(_rabbitContainer.GetConnectionString()) };
         IConnection connection = await factory.CreateConnectionAsync();

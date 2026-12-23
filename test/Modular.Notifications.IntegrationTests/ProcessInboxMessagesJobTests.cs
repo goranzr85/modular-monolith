@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common;
 using Modular.Notifications.Infrastructure.BackgroundJobs;
-using Modular.Notifications.Infrastructure.NotificationSenders;
 using Modular.Orders.IntegrationEvents;
 using Xunit;
 
@@ -16,21 +15,6 @@ public sealed class ProcessInboxMessagesJobTests
     public ProcessInboxMessagesJobTests(NotificationDatabaseFixture fixture)
     {
         _fixture = fixture;
-    }
-
-    [Fact]
-    public async Task UnkeyedNotificationSender_ResolvesToRoutingFactory()
-    {
-        // Regression test: ProcessInboxMessagesJob previously requested
-        // [FromKeyedServices(NotificationSenderFactory.Key)], and that key string ("SmsNotificationsSender")
-        // collided with SmsNotificationsSender's own keyed registration, so the job resolved the raw SMS
-        // sender directly instead of NotificationSenderFactory's Email/Phone routing logic.
-        await using NotificationTestApp app = await _fixture.CreateAppAsync();
-        using IServiceScope scope = app.Services.CreateScope();
-
-        INotificationSender sender = scope.ServiceProvider.GetRequiredService<INotificationSender>();
-
-        Assert.IsType<NotificationSenderFactory>(sender);
     }
 
     [Fact]

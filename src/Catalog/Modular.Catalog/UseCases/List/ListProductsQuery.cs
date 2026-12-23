@@ -10,8 +10,6 @@ internal sealed record ProductListItem(string Sku, string Name, decimal Price, s
 
 internal sealed class ListProductsQueryHandler
 {
-    private const string EscapeCharacter = "\\";
-
     private readonly CatalogDbContext _catalogDbContext;
 
     public ListProductsQueryHandler(CatalogDbContext catalogDbContext)
@@ -31,12 +29,10 @@ internal sealed class ListProductsQueryHandler
         Paging paging = pagingResult.Value;
         IQueryable<Product> products = _catalogDbContext.Products.AsNoTracking();
 
-        if (paging.Search is not null)
+        if (paging.LikePattern is { } pattern)
         {
-            string pattern = $"%{Escape(paging.Search)}%";
-
-            products = products.Where(p => EF.Functions.ILike(p.Name, pattern, EscapeCharacter)
-                || EF.Functions.ILike(p.Sku, pattern, EscapeCharacter));
+            products = products.Where(p => EF.Functions.ILike(p.Name, pattern, Paging.LikeEscape)
+                || EF.Functions.ILike(p.Sku, pattern, Paging.LikeEscape));
         }
 
         int totalCount = await products.CountAsync(cancellationToken);
@@ -61,9 +57,4 @@ internal sealed class ListProductsQueryHandler
 
         return new PagedResult<ProductListItem>(items, paging.Page, paging.PageSize, totalCount);
     }
-
-    private static string Escape(string search) => search
-        .Replace(EscapeCharacter, @"\\", StringComparison.Ordinal)
-        .Replace("%", @"\%", StringComparison.Ordinal)
-        .Replace("_", @"\_", StringComparison.Ordinal);
 }

@@ -13,9 +13,7 @@ export const PERMISSIONS = {
   },
   customer: {
     view: 'customer:view',
-    create: 'customer:create',
-    update: 'customer:update',
-    delete: 'customer:delete',
+    own: 'customer:own',
   },
   order: {
     view: 'order:view',

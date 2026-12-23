@@ -27,8 +27,6 @@ export function getValidationMessage(errors: ValidationErrors | null, label: str
   }
   if (errors['pricePositive']) return `${label} must be greater than 0.`;
   if (errors['quantityPositive']) return `${label} must be a whole number greater than 0.`;
-  if (errors['atLeastOneContact']) return 'Provide an email or a phone number.';
-  if (errors['primaryContactMissing']) return 'The primary contact method must have a value.';
 
   return `${label} is invalid.`;
 }

@@ -1,8 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Modular.Common.Events;
 using Modular.Customers.IntegrationEvents;
-using CustomerContact = Modular.Common.User.Contact;
 using CustomerFullName = Modular.Common.User.FullName;
 
 namespace Modular.Notifications.Customers;
@@ -34,10 +33,10 @@ internal sealed class CustomerEventsHandler : IIntegrationEventConsumer<Customer
         }
 
         FullName fullName = message.FullName;
-        ContactInfo contact = message.Contact;
 
         customer.FullName = CustomerFullName.Create(fullName.FirstName, fullName.MiddleName, fullName.LastName).Value;
-        customer.Contact = new CustomerContact(contact.Email, contact.PhoneNumber, contact.PrimaryContactType);
+        customer.Email = message.Email;
+        customer.Phone = message.PhoneNumber;
         customer.Version = message.Version;
 
         await _dbContext.SaveChangesAsync(cancellationToken);

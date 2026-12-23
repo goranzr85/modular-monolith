@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Modular.Common.User;
 using Modular.Customers.IntegrationEvents;
 using Modular.Notifications.Customers;
 using Xunit;
@@ -29,7 +28,7 @@ public sealed class CustomerEventsHandlerTests
         Guid customerId = Guid.NewGuid();
         CustomerChanged createdEvent = Changed(customerId, 1,
             new FullName("John", null, "Doe"),
-            new ContactInfo("john@example.com", null, PrimaryContactType.Email));
+            "john@example.com");
 
         await app.Publisher.PublishAsync(createdEvent);
 
@@ -37,7 +36,7 @@ public sealed class CustomerEventsHandlerTests
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId));
         Assert.NotNull(customer);
         Assert.Equal("John", customer.FullName.FirstName);
-        Assert.Equal("john@example.com", customer.Contact.Email);
+        Assert.Equal("john@example.com", customer.Email);
     }
 
     [Fact]
@@ -52,7 +51,7 @@ public sealed class CustomerEventsHandlerTests
         Guid customerId = Guid.NewGuid();
         CustomerChanged createdEvent = Changed(customerId, 1,
             new FullName("Jane", null, "Roe"),
-            new ContactInfo("jane@example.com", null, PrimaryContactType.Email));
+            "jane@example.com");
 
         await app.Publisher.PublishAsync(createdEvent);
         Customer? customer = await Eventually.WaitForAsync(() =>
@@ -76,13 +75,13 @@ public sealed class CustomerEventsHandlerTests
         Guid customerId = Guid.NewGuid();
         await app.Publisher.PublishAsync(Changed(customerId, 1,
             new FullName("John", null, "Doe"),
-            new ContactInfo("john@example.com", null, PrimaryContactType.Email)));
+            "john@example.com"));
         Customer? created = await Eventually.WaitForAsync(() =>
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId));
         Assert.NotNull(created);
 
         await app.Publisher.PublishAsync(Changed(customerId, 2, new FullName("Jonathan", "Q", "Doer"),
-            new ContactInfo("john@example.com", null, PrimaryContactType.Email)));
+            "john@example.com"));
 
         Customer? customer = await Eventually.WaitForAsync(() =>
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && c.FullName.FirstName == "Jonathan"));
@@ -103,7 +102,7 @@ public sealed class CustomerEventsHandlerTests
         Guid customerId = Guid.NewGuid();
 
         await app.Publisher.PublishAsync(Changed(customerId, 2, new FullName("Ghost", null, "Customer"),
-            new ContactInfo($"{customerId:N}@example.com", null, PrimaryContactType.Email)));
+            $"{customerId:N}@example.com"));
 
         // A failing consumer exhausts retries and dead-letters the message; a successful one never does.
         await Task.Delay(TimeSpan.FromSeconds(2));
@@ -121,19 +120,18 @@ public sealed class CustomerEventsHandlerTests
         Guid customerId = Guid.NewGuid();
         await app.Publisher.PublishAsync(Changed(customerId, 1,
             new FullName("John", null, "Doe"),
-            new ContactInfo("john@example.com", null, PrimaryContactType.Email)));
+            "john@example.com"));
         Customer? created = await Eventually.WaitForAsync(() =>
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId));
         Assert.NotNull(created);
 
         await app.Publisher.PublishAsync(Changed(customerId, 2, new FullName("John", null, "Doe"),
-            new ContactInfo(null, "+15551234567", PrimaryContactType.Phone)));
+            "john@example.com", "+15551234567"));
 
         Customer? customer = await Eventually.WaitForAsync(() =>
-            dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && c.Contact.Phone == "+15551234567"));
+            dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && c.Phone == "+15551234567"));
         Assert.NotNull(customer);
-        Assert.Equal("+15551234567", customer.Contact.Phone);
-        Assert.Equal(PrimaryContactType.Phone, customer.Contact.PrimaryContactType);
+        Assert.Equal("+15551234567", customer.Phone);
     }
 
     [Fact]
@@ -147,7 +145,7 @@ public sealed class CustomerEventsHandlerTests
         Guid customerId = Guid.NewGuid();
 
         await app.Publisher.PublishAsync(Changed(customerId, 3, new FullName("Ghost", null, "Customer"),
-            new ContactInfo("ghost@example.com", null, PrimaryContactType.Email)));
+            "ghost@example.com"));
 
         // A failing consumer exhausts retries and dead-letters the message; a successful one never does.
         await Task.Delay(TimeSpan.FromSeconds(2));
@@ -155,11 +153,11 @@ public sealed class CustomerEventsHandlerTests
         Assert.True(await dbContext.Customers.AsNoTracking().AnyAsync(c => c.Id == customerId));
     }
 
-    private static CustomerChanged Changed(Guid customerId, long version, FullName fullName, ContactInfo contact)
+    private static CustomerChanged Changed(Guid customerId, long version, FullName fullName, string email, string? phone = null)
     {
         Address address = new("123 Main St", "Springfield", "IL", "62704");
 
-        return new CustomerChanged(customerId, version, fullName, address, address, contact);
+        return new CustomerChanged(customerId, version, fullName, address, email, phone);
     }
 
     private static async Task<bool> DeadLetterQueueHasMessageAsync<TConsumer>(RabbitMQ.Client.IConnection connection)

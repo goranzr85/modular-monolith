@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Modular.Notifications.Infrastructure.BackgroundJobs;
 using Modular.Notifications.Infrastructure.NotificationSenders;
 using Quartz;
@@ -8,9 +8,7 @@ public static class ServiceRegistrations
 {
     public static IServiceCollection RegisterNotificationsBackgroundJobs(this IServiceCollection services, TimeSpan? jobInterval = null)
     {
-        services.AddKeyedScoped<INotificationSender, EmailNotificationsSender>(EmailNotificationsSender.Key);
-        services.AddKeyedScoped<INotificationSender, SmsNotificationsSender>(SmsNotificationsSender.Key);
-        services.AddScoped<INotificationSender, NotificationSenderFactory>();
+        services.AddScoped<INotificationSender, EmailNotificationsSender>();
         services.RegisterQuartz(jobInterval ?? TimeSpan.FromSeconds(2));
 
         return services;

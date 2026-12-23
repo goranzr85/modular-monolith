@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A learning/reference project demonstrating a **modular monolith** architecture in .NET 10 with an Angular 22
 client (a public storefront and an operator console): asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Warehouse
 module), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
-layer. See `README.md` for the feature list and the roadmap (frontend unit tests and Serilog do not exist
-yet, so don't assume they do).
+layer. See `README.md` for the feature list and the roadmap (Serilog does not exist
+yet, so don't assume it does).
 
 ## Commands
 
@@ -17,7 +17,7 @@ yet, so don't assume they do).
 - Run the API only (needs Postgres/RabbitMQ/Keycloak reachable via the connection strings/config it expects): `dotnet run --project src/Modular.WebApi`
 - Run all tests (needs Docker, they use Testcontainers): `dotnet test modular-monolith.sln`
 - Run one module's tests: `dotnet test test/Modular.<Module>.IntegrationTests`
-- Client (from `client/`): `npm install`, `npm start`, `npm run build`. There are no frontend unit tests yet.
+- Client (from `client/`): `npm install`, `npm start`, `npm run build`, `npm test -- --watch=false` (Vitest).
 - End-to-end tests (from `e2e/`, needs Docker and `npm install` in `client/`): `npm install`, `npx playwright install chromium`, `npm test`. They start the AppHost with `--E2E=true`.
 - Local ports come from the committed `Properties/launchSettings.json` files. The API must stay on `https://localhost:7089`, because the client's `environment.development.ts` and the Keycloak realm export depend on it.
 - EF Core migrations are per-module (see Persistence below), e.g. from a module's project directory:
@@ -50,7 +50,7 @@ boundaries are enforced by project references and code organization, not by depl
 Keycloak (with a bind-mounted realm export under `keycloak-config/`) and runs `Modular.WebApi` and the
 Angular client against them for local dev.
 
-`client/` is the Angular operator console; read `client/README.md` before changing it.
+`client/` is the Angular storefront and operator console; read `client/README.md` before changing it.
 
 ### Use case pattern
 
@@ -116,6 +116,9 @@ several of its own domain-event types are consumed back within the Orders module
 publish Orders' outbox messages. Its registration method is also misnamed `RegisterCatalogsBackgroundJobs`
 (in `Modular.Orders.Infrastructure`), and its job key is `CatalogProcessOutboxMessagesJob`.
 
+A customer's id is the `sub` of their Keycloak account (ADR 0003), and the email comes from the token, so it is
+not unique. Only `PUT /api/my/profile` writes customers, as a full replace that raises at most one event.
+
 Customers publishes a single `CustomerChanged` message with the full current state and a growing `Version`;
 each of its domain events carries that state (`CustomerState`). Consumers create a missing copy and ignore
 versions that are not newer. Notifications keys its inbox by message id.
@@ -148,11 +151,12 @@ host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedInteg
 
 `test/` has one xUnit integration test project per module. They call handlers and consumers directly against
 real Postgres/RabbitMQ containers. `test/Modular.WebApi.IntegrationTests` starts the whole host over HTTP
-with a test sign-in (`X-Test-Permissions` header) instead of Keycloak. `test/Modular.ArchitectureTests` needs
+with a test sign-in (`X-Test-Permissions`, `X-Test-Subject` and `X-Test-Email` headers; `ShopFactory.CreateShopper`)
+instead of Keycloak. `test/Modular.ArchitectureTests` needs
 no Docker and enforces the module rules of `docs/spec.md` section 2 (project references, type
 dependencies, use case namespaces, endpoint permissions, internal handlers, schemas). A new module project
 must be reachable through its references, and new rules get no exceptions. `.github/workflows/pr-build-test.yml`
-builds and tests every pull request to `main`, builds the client and runs the Playwright tests in `e2e/`.
+builds and tests every pull request to `main`, builds and tests the client and runs the Playwright tests in `e2e/`.
 
 ### Authorization
 
@@ -163,6 +167,9 @@ Keycloak issues JWTs; `KeycloakRolesClaimsTransformation` (`Modular.Authorizatio
 `CustomClaimTypes.Permission` claims. `PermissionExtensions.RequirePermission(...)` builds the
 authorization policy each endpoint uses. Permission strings are defined per-module in
 `Authorization/Permissions.cs` as `"<module>:<action>"` (e.g. `catalog:update`).
+
+Shopper routes live under `/api/my` and use `policy.RequireCustomer(Permissions.X)`, which also needs a `sub` that
+is a GUID (403 otherwise). Handlers get the id from `User.GetCustomerId()`, never from the request.
 
 ### Database
 

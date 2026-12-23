@@ -3,15 +3,18 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
+import { CartService } from '../../../core/cart/cart.service';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
+import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { CatalogService } from '../../catalog/data/catalog.service';
+import { CartQuantityComponent } from '../cart-quantity/cart-quantity.component';
 import { AvailabilityService } from '../data/availability.service';
 import { StockLabelComponent } from '../stock-label/stock-label.component';
 
 @Component({
   selector: 'app-storefront-product-page',
-  imports: [CurrencyPipe, RouterLink, BannerComponent, StockLabelComponent],
+  imports: [CurrencyPipe, RouterLink, BannerComponent, ButtonComponent, CartQuantityComponent, StockLabelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/" class="text-sm text-text-muted hover:text-text">&larr; Products</a>
@@ -31,6 +34,16 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
           <p class="mt-3 text-lg text-text">{{ p.price | currency: 'USD' }}</p>
           <app-stock-label [label]="label()" />
           <p class="mt-4 whitespace-pre-line text-sm text-text-muted">{{ p.description }}</p>
+          <div class="mt-6 flex items-center gap-4">
+            @if (cart.quantity(p.sku) > 0) {
+              <app-cart-quantity [sku]="p.sku" [name]="p.name" />
+              <a routerLink="/cart" class="text-sm font-medium text-accent hover:text-accent-hover">View cart</a>
+            } @else if (cart.isFull()) {
+              <p class="text-sm text-text-muted">Your cart is full.</p>
+            } @else {
+              <button app-button type="button" [disabled]="label() === 'OutOfStock'" (click)="cart.add(p.sku, p.price)">Add to cart</button>
+            }
+          </div>
         </div>
       </article>
     }
@@ -39,6 +52,7 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
 export class ProductPageComponent {
   readonly sku = input.required<string>();
 
+  protected readonly cart = inject(CartService);
   protected readonly catalog = inject(CatalogService);
   private readonly availability = inject(AvailabilityService);
 

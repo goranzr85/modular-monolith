@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { KEYCLOAK_EVENT_SIGNAL, KeycloakEventType } from 'keycloak-angular';
+import { CartService } from '../cart/cart.service';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -21,6 +22,7 @@ interface DecodedAccessToken {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly keycloak = inject(Keycloak);
+  private readonly cart = inject(CartService);
   private readonly keycloakEvent = inject(KEYCLOAK_EVENT_SIGNAL);
 
   /** Recomputed whenever keycloak-angular reports a new lifecycle event
@@ -43,6 +45,10 @@ export class AuthService {
     const name = [c.given_name, c.family_name].filter(Boolean).join(' ');
     return name || c.preferred_username || 'Signed in user';
   });
+
+  readonly firstName = computed(() => this.claims().given_name ?? '');
+  readonly lastName = computed(() => this.claims().family_name ?? '');
+  readonly email = computed(() => this.claims().email ?? '');
 
   readonly permissions = computed<ReadonlySet<string>>(() => {
     const roles = this.claims().resource_access?.[environment.keycloak.clientId]?.roles ?? [];
@@ -72,7 +78,9 @@ export class AuthService {
     await this.keycloak.login({ redirectUri: redirectUri ?? window.location.href });
   }
 
+  /** Empties the cart, because the computer may be shared. */
   async logout(): Promise<void> {
+    this.cart.clear();
     await this.keycloak.logout({ redirectUri: window.location.origin + '/' });
   }
 }

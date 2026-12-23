@@ -12,11 +12,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Catalog', path: '/console/catalog', permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
-  {
-    label: 'Customers',
-    path: '/console/customers',
-    permissions: [PERMISSIONS.customer.view, PERMISSIONS.customer.create, PERMISSIONS.customer.update],
-  },
+  { label: 'Customers', path: '/console/customers', permissions: [PERMISSIONS.customer.view] },
   { label: 'Orders', path: '/console/orders', permissions: [PERMISSIONS.order.create, PERMISSIONS.order.update] },
   { label: 'Warehouse', path: '/console/warehouse', permissions: [PERMISSIONS.warehouse.update] },
 ];

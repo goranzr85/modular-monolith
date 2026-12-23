@@ -22,28 +22,7 @@ export function quantityPositive(): ValidatorFn {
   };
 }
 
-/**
- * Cross-field rule mirroring the Customers handler's own guard clause
- * (not a FluentValidation rule — enforced only server-side in the handler,
- * see docs/frontend-prd.md §2.2 Register Customer): at least one of
- * email/phone must be present, and whichever one primaryContactType points
- * at must itself have a value. Attach to the FormGroup, not a single control.
- */
-export function customerContactValidator(): ValidatorFn {
-  return (group: AbstractControl): ValidationErrors | null => {
-    const email = (group.get('email')?.value as string | null)?.trim();
-    const phone = (group.get('phone')?.value as string | null)?.trim();
-    const primaryContactType = group.get('primaryContactType')?.value as 0 | 1 | null;
-
-    if (!email && !phone) {
-      return { atLeastOneContact: true };
-    }
-
-    const primaryHasValue = primaryContactType === 1 ? !!phone : !!email;
-    if (!primaryHasValue) {
-      return { primaryContactMissing: true };
-    }
-
-    return null;
-  };
+/** Like Validators.required, but spaces alone do not count, as on the server. */
+export function notBlank(control: AbstractControl): ValidationErrors | null {
+  return String(control.value ?? '').trim() === '' ? { required: true } : null;
 }
