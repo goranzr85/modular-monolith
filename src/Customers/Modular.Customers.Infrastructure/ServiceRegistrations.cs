@@ -5,9 +5,9 @@ using Quartz;
 namespace Modular.Customers.Infrastructure;
 public static class ServiceRegistrations
 {
-    public static IServiceCollection RegisterCustomersBackgroundJobs(this IServiceCollection services)
+    public static IServiceCollection RegisterCustomersBackgroundJobs(this IServiceCollection services, TimeSpan? jobInterval = null)
     {
-        services.RegisterQuartz();
+        services.RegisterQuartz(jobInterval ?? TimeSpan.FromSeconds(2));
 
         services.AddResiliencePipeline(Constants.ResiliencePipelineName, builder =>
         {
@@ -24,7 +24,7 @@ public static class ServiceRegistrations
         return services;
     }
 
-    private static void RegisterQuartz(this IServiceCollection services)
+    private static void RegisterQuartz(this IServiceCollection services, TimeSpan jobInterval)
     {
         services.AddQuartz(configure =>
         {
@@ -36,7 +36,7 @@ public static class ServiceRegistrations
                     .Build();
             })
             .AddTrigger(trigger => trigger.ForJob(jobKey)
-                                        .WithSimpleSchedule(schedule => schedule.WithIntervalInSeconds(10)
+                                        .WithSimpleSchedule(schedule => schedule.WithInterval(jobInterval)
                                         .RepeatForever()));
         });
 

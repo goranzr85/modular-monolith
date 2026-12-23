@@ -1,6 +1,6 @@
 using Modular.Common.Events;
 using Modular.Customers.IntegrationEvents;
-using DomainEvents = Modular.Customers.Models.DomainEvents;
+using Modular.Customers.Models.DomainEvents;
 
 namespace Modular.Customers.Infrastructure;
 internal static class DomainToIntegrationEventConverter
@@ -9,17 +9,18 @@ internal static class DomainToIntegrationEventConverter
     {
         return domainEvent switch
         {
-            DomainEvents.CustomerCreatedEvent created => new CustomerCreatedEvent(created.Id,
-                new FullName(created.FirstName, created.MiddleName, created.LastName),
-                new Address(created.Street, created.City, created.State, created.Zip),
-                new ContactInfo(created.Email, created.PhoneNumber, created.PrimaryContactType)),
-            DomainEvents.CustomerChangedNameEvent changed => new CustomerChangedNameEvent(changed.CustomerId,
-                new FullName(changed.FirstName, changed.MiddleName, changed.LastName)),
-            DomainEvents.CustomerChangedShippingAddressEvent changed => new CustomerChangedShippingAddressEvent(changed.CustomerId,
-                new Address(changed.Street, changed.City, changed.State, changed.Zip)),
-            DomainEvents.CustomerChangedContactInformationEvent changed => new CustomerChangedContactInformationEvent(changed.CustomerId,
-                new ContactInfo(changed.Email, changed.PhoneNumber, changed.PrimaryContactType)),
+            CustomerCreatedEvent created => ToCustomerChanged(created.Customer),
+            CustomerChangedNameEvent changed => ToCustomerChanged(changed.Customer),
+            CustomerChangedAddressEvent changed => ToCustomerChanged(changed.Customer),
+            CustomerChangedShippingAddressEvent changed => ToCustomerChanged(changed.Customer),
+            CustomerChangedContactInformationEvent changed => ToCustomerChanged(changed.Customer),
             _ => throw new InvalidOperationException($"Unknown domain event type: {domainEvent.GetType().Name}")
         };
     }
+
+    private static CustomerChanged ToCustomerChanged(CustomerState customer) => new(customer.Id, customer.Version,
+        new FullName(customer.FirstName, customer.MiddleName, customer.LastName),
+        new Address(customer.Street, customer.City, customer.State, customer.Zip),
+        new Address(customer.ShippingStreet, customer.ShippingCity, customer.ShippingState, customer.ShippingZip),
+        new ContactInfo(customer.Email, customer.PhoneNumber, customer.PrimaryContactType));
 }

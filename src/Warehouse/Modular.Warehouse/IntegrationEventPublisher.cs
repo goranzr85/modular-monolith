@@ -1,4 +1,5 @@
-﻿using JasperFx.Events.Daemon;
+﻿using JasperFx.Events;
+using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Subscriptions;
@@ -11,6 +12,8 @@ using Modular.Warehouse.SourceModels;
 namespace Modular.Warehouse;
 internal sealed class IntegrationEventPublisher : SubscriptionBase
 {
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
+
     private readonly IServiceProvider _serviceProvider;
 
     public IntegrationEventPublisher(IServiceProvider serviceProvider)
@@ -59,14 +62,40 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
 
             if (message is not null)
             {
-                await publisher.PublishAsync(message, @event.CorrelationId, cancellationToken);
+                await PublishUntilConfirmedAsync(publisher, logger, message, @event, cancellationToken);
             }
-            else
+            else if (@event.Data is not (ProductCreated or ProductDelisted))
             {
-                logger.LogWarning("No integration event mapping found for domain event {EventType}; nothing was published.", @event.Data.GetType().Name);
+                string eventType = @event.Data.GetType().Name;
+                logger.LogError("Event {EventId} of type {EventType} has no integration event mapping; recorded as failed.",
+                    @event.Id, eventType);
+                operations.Store(new UnpublishedEvent
+                {
+                    Id = @event.Id,
+                    EventType = eventType,
+                    Error = "No integration event mapping."
+                });
             }
         }
 
-        return null!;
+        return NullChangeListener.Instance;
+    }
+
+    private static async Task PublishUntilConfirmedAsync(IIntegrationEventPublisher publisher, ILogger logger,
+        IIntegrationEvent message, IEvent @event, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            try
+            {
+                await publisher.PublishAsync(message, @event.Id, @event.CorrelationId, cancellationToken);
+                return;
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(ex, "Publishing event {EventId} failed; trying again.", @event.Id);
+                await Task.Delay(RetryDelay, cancellationToken);
+            }
+        }
     }
 }

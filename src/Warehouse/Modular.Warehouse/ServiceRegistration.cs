@@ -2,6 +2,7 @@
 using FluentValidation;
 using JasperFx;
 using JasperFx.Events;
+using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,7 @@ public static class ServiceRegistration
             opts.Events.StreamIdentity = StreamIdentity.AsString;
             opts.DatabaseSchemaName = "Warehouse";
             opts.Events.DatabaseSchemaName = "Warehouse";
+            opts.Events.MetadataConfig.CorrelationIdEnabled = true;
 
             var publisher = new IntegrationEventPublisher(sp);
 
@@ -73,6 +75,7 @@ public static class ServiceRegistration
             opts.Projections.Snapshot<Product>(SnapshotLifecycle.Inline);
 
             return opts;
-        });
+        })
+        .AddAsyncDaemon(DaemonMode.HotCold);
     }
 }

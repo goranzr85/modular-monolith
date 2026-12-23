@@ -1,4 +1,6 @@
-﻿using Modular.Common.Events;
+﻿using Microsoft.EntityFrameworkCore;
+using Modular.Common.Events;
+using Modular.Common.Messaging;
 using Modular.Orders.IntegrationEvents;
 using Newtonsoft.Json;
 
@@ -8,17 +10,29 @@ internal sealed class OrderShippedNotificationHandler : IIntegrationEventConsume
     private readonly NotificationDbContext _dbContext;
     private readonly TimeProvider _dateTimeProvider;
 
-    public OrderShippedNotificationHandler(NotificationDbContext dbContext, TimeProvider dateTimeProvider)
+    private readonly MessageContext _messageContext;
+
+    public OrderShippedNotificationHandler(NotificationDbContext dbContext, TimeProvider dateTimeProvider,
+        MessageContext messageContext)
     {
+        _messageContext = messageContext;
         _dbContext = dbContext;
         _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task ConsumeAsync(OrderShippedIntegrationEvent message, CancellationToken cancellationToken)
     {
+        Guid messageId = _messageContext.MessageId
+            ?? throw new InvalidOperationException("The message has no message id.");
+
+        if (await _dbContext.InboxMessages.AnyAsync(m => m.Id == messageId, cancellationToken))
+        {
+            return;
+        }
+
         var inboxMessage = new InboxMessage
         {
-            Id = Guid.NewGuid(),
+            Id = messageId,
             MessageType = nameof(OrderShippedIntegrationEvent),
             Payload = JsonConvert.SerializeObject(message, new JsonSerializerSettings
             {

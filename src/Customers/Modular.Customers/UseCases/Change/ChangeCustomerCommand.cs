@@ -81,7 +81,15 @@ internal sealed class ChangeCustomerCommandHandler
         }
 
         _customerDbContext.Customers.Update(customer);
-        await _customerDbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _customerDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return CustomerErrors.ConcurrentModification(request.CustomerId);
+        }
 
         return Unit.Value;
     }

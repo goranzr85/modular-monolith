@@ -8,6 +8,12 @@ namespace Modular.Common.Messaging;
 
 public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublisher
 {
+    private static readonly TimeSpan ConfirmationTimeout = TimeSpan.FromSeconds(10);
+
+    private static readonly CreateChannelOptions ConfirmingChannel = new(
+        publisherConfirmationsEnabled: true,
+        publisherConfirmationTrackingEnabled: true);
+
     private readonly IConnection _connection;
     private readonly ILogger<RabbitMqIntegrationEventPublisher> _logger;
 
@@ -17,7 +23,10 @@ public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublish
         _logger = logger;
     }
 
-    public async Task PublishAsync(object message, string? causationTraceParent = null, CancellationToken cancellationToken = default)
+    public Task PublishAsync(object message, string? causationTraceParent = null, CancellationToken cancellationToken = default) =>
+        PublishAsync(message, Guid.NewGuid(), causationTraceParent, cancellationToken);
+
+    public async Task PublishAsync(object message, Guid messageId, string? causationTraceParent = null, CancellationToken cancellationToken = default)
     {
         Type messageType = message.GetType();
         string exchange = RabbitMqIntegrationEventNaming.ExchangeFor(messageType);
@@ -28,6 +37,7 @@ public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublish
         activity?.SetTag("messaging.destination", exchange);
         activity?.SetTag("messaging.destination_kind", "fanout");
         activity?.SetTag("messaging.message.type", messageType.FullName);
+        activity?.SetTag("messaging.message.id", messageId);
 
         if (activity is not null && causationTraceParent is not null
             && ActivityContext.TryParse(causationTraceParent, traceState: null, isRemote: true, out ActivityContext causationContext))
@@ -35,7 +45,7 @@ public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublish
             activity.AddLink(new ActivityLink(causationContext));
         }
 
-        await using IChannel channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
+        await using IChannel channel = await _connection.CreateChannelAsync(ConfirmingChannel, cancellationToken);
 
         await channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true, autoDelete: false,
             cancellationToken: cancellationToken);
@@ -45,6 +55,7 @@ public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublish
         BasicProperties properties = new()
         {
             Persistent = true,
+            MessageId = messageId.ToString(),
             Type = messageType.FullName
         };
 
@@ -59,11 +70,14 @@ public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublish
 
         try
         {
+            using CancellationTokenSource confirmation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            confirmation.CancelAfter(ConfirmationTimeout);
+
             await channel.BasicPublishAsync(exchange, routingKey: string.Empty, mandatory: false,
-                basicProperties: properties, body: body, cancellationToken: cancellationToken);
+                basicProperties: properties, body: body, cancellationToken: confirmation.Token);
 
             RabbitMqTelemetry.MessagesPublished.Add(1, new KeyValuePair<string, object?>("messaging.destination", exchange));
-            _logger.LogDebug("Published {MessageType} to exchange {Exchange}.", messageType.FullName, exchange);
+            _logger.LogInformation("Published {MessageType} {MessageId} to exchange {Exchange}.", messageType.FullName, messageId, exchange);
         }
         catch (Exception ex)
         {

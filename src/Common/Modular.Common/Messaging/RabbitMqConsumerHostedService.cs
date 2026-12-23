@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Modular.Common.Events;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -17,20 +18,22 @@ namespace Modular.Common.Messaging;
 public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
     where TConsumer : class
 {
-    private const int MaxDeliveryAttempts = 5;
-
     private readonly IConnection _connection;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<RabbitMqConsumerHostedService<TConsumer>> _logger;
     private readonly string _queueName;
     private readonly IReadOnlyDictionary<string, MessageHandler> _handlersByTypeName;
+    private readonly IReadOnlyList<TimeSpan> _retryDelays;
+    private readonly CancellationTokenSource _shutdown = new();
     private IChannel? _channel;
 
     public RabbitMqConsumerHostedService(
         IConnection connection,
         IServiceScopeFactory scopeFactory,
-        ILogger<RabbitMqConsumerHostedService<TConsumer>> logger)
+        ILogger<RabbitMqConsumerHostedService<TConsumer>> logger,
+        IOptions<RabbitMqConsumerOptions>? options = null)
     {
+        _retryDelays = (options?.Value ?? new RabbitMqConsumerOptions()).RetryDelays;
         _connection = connection;
         _scopeFactory = scopeFactory;
         _logger = logger;
@@ -88,6 +91,12 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
         await base.StartAsync(cancellationToken);
     }
 
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await _shutdown.CancelAsync();
+        await base.StopAsync(cancellationToken);
+    }
+
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         Task.Delay(Timeout.Infinite, stoppingToken);
 
@@ -106,6 +115,8 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
         activity?.SetTag("messaging.system", "rabbitmq");
         activity?.SetTag("messaging.destination", _queueName);
         activity?.SetTag("messaging.message.type", typeName);
+        Guid? messageId = Guid.TryParse(ea.BasicProperties.MessageId, out Guid parsedId) ? parsedId : null;
+        activity?.SetTag("messaging.message.id", messageId);
 
         long startTimestamp = Stopwatch.GetTimestamp();
         var metricTag = new KeyValuePair<string, object?>("messaging.destination", _queueName);
@@ -148,11 +159,19 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
             return;
         }
 
-        for (int attempt = 1; attempt <= MaxDeliveryAttempts; attempt++)
+        int maxAttempts = _retryDelays.Count + 1;
+
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
             try
             {
                 await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+
+                if (scope.ServiceProvider.GetService<MessageContext>() is { } messageContext)
+                {
+                    messageContext.MessageId = messageId;
+                }
+
                 TConsumer consumer = scope.ServiceProvider.GetRequiredService<TConsumer>();
                 await handler.Invoke(consumer, message, stoppingToken);
 
@@ -162,18 +181,25 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
                     Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds, metricTag);
                 return;
             }
-            catch (Exception ex) when (attempt < MaxDeliveryAttempts)
+            catch (Exception ex) when (attempt < maxAttempts)
             {
                 _logger.LogWarning(ex,
-                    "Queue {Queue} attempt {Attempt}/{MaxAttempts} failed for message type {Type}; retrying.",
-                    _queueName, attempt, MaxDeliveryAttempts, typeName);
+                    "Queue {Queue} attempt {Attempt}/{MaxAttempts} failed for message {MessageId} of type {Type}; retrying.",
+                    _queueName, attempt, maxAttempts, messageId, typeName);
+
+                if (!await PauseAsync(_retryDelays[attempt - 1]))
+                {
+                    await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true,
+                        cancellationToken: stoppingToken);
+                    return;
+                }
             }
             catch (Exception ex)
             {
                 activity.RecordException(ex);
                 _logger.LogError(ex,
-                    "Queue {Queue} giving up on message type {Type} after {MaxAttempts} attempts; dead-lettering.",
-                    _queueName, typeName, MaxDeliveryAttempts);
+                    "Queue {Queue} giving up on message {MessageId} of type {Type} after {MaxAttempts} attempts; dead-lettering.",
+                    _queueName, messageId, typeName, maxAttempts);
                 RabbitMqTelemetry.MessagesDeadLettered.Add(1, metricTag);
                 RabbitMqTelemetry.ConsumeDuration.Record(
                     Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds, metricTag);
@@ -181,6 +207,19 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
                     cancellationToken: stoppingToken);
                 return;
             }
+        }
+    }
+
+    private async Task<bool> PauseAsync(TimeSpan delay)
+    {
+        try
+        {
+            await Task.Delay(delay, _shutdown.Token);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
         }
     }
 
@@ -241,6 +280,7 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
     public override void Dispose()
     {
         _channel?.Dispose();
+        _shutdown.Dispose();
         base.Dispose();
     }
 

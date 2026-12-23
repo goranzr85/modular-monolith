@@ -77,20 +77,23 @@ Catalog, Customers and Orders follow an outbox flow (Notifications has an inbox 
    on every `SaveChanges`, pulls pending domain events off tracked aggregates, and serializes them into an
    `OutboxMessages` table (Newtonsoft.Json with `TypeNameHandling.All`, so the type is embedded).
 3. A per-module Quartz job (`<Module>.Infrastructure/BackgroundJobs/ProcessOutboxMessagesJob`, registered
-   via `Register<Module>sBackgroundJobs()`) polls unprocessed outbox rows on a timer, deserializes them,
-   runs them through a module-specific `DomainToIntegrationEventConverter` (a `switch` mapping each known
-   domain event type to its public integration event — Orders is the exception, see below), and publishes
-   via `Modular.Common.Events.IIntegrationEventPublisher` (backed by `RabbitMqIntegrationEventPublisher`, a
-   thin `RabbitMQ.Client` wrapper — one fanout exchange per message CLR type, named by `Type.FullName`)
-   wrapped in a Polly resilience pipeline (retry, exponential backoff+jitter — pipeline registered under
-   `Constants.ResiliencePipelineName`).
+   via `Register<Module>sBackgroundJobs(interval)`; the interval is the `Jobs:Interval` setting, 2 seconds by
+   default) runs `Modular.Common.Messaging.OutboxProcessor`. It takes pending rows in order of time, converts
+   each with the module's `DomainToIntegrationEventConverter` (a `switch` mapping each known domain event type
+   to its public integration event — Orders is the exception, see below), publishes it with the row id as the
+   AMQP `MessageId` and publisher confirms (Polly retry pipeline `Constants.ResiliencePipelineName`), and saves
+   after every row. A row that can never be published (unreadable, unmapped or not serializable) is marked
+   processed with `Error` set and logged; when publishing fails, the batch stops and the row stays pending.
 4. Other modules consume integration events by implementing `IIntegrationEventConsumer<TMessage>` and
    registering a `RabbitMqConsumerHostedService<TConsumer>` (`Modular.Common.Messaging`) per consumer class
    via each module's `Add<Module>Consumers(...)` extension, wired up centrally in
    `Modular.WebApi/Program.cs`. The host reflects over every `IIntegrationEventConsumer<T>` the consumer
    implements, binds one durable queue (kebab-case of the consumer's class name) to each message type's
-   exchange, and dispatches by the AMQP `type` property; failed deliveries retry in-process (5 attempts)
-   before nacking to a per-queue dead-letter exchange. There is no message broker framework (MassTransit)
+   exchange, and dispatches by the AMQP `type` property; failed deliveries retry in-process (5 attempts with
+   pauses of 1, 5, 15 and 30 seconds, `RabbitMqConsumerOptions`) before nacking to a per-queue dead-letter
+   exchange. A consumer that needs the message id takes a scoped `MessageContext`. Publishing uses
+   `mandatory: false`, so `Program.cs` registers consumers before the Warehouse daemon, and Quartz jobs start
+   only after every hosted service has started. There is no message broker framework (MassTransit)
    in this codebase — RabbitMQ.Client is used directly; see `src/Common/Modular.Common/Messaging/`.
 
 Orders' outbox job is the exception to the converter step: it publishes its raw domain events directly
@@ -101,6 +104,10 @@ several of its own domain-event types are consumed back within the Orders module
 **Known gap:** the Orders outbox job is not registered in `Modular.WebApi/Program.cs`, so the host does not
 publish Orders' outbox messages. Its registration method is also misnamed `RegisterCatalogsBackgroundJobs`
 (in `Modular.Orders.Infrastructure`), and its job key is `CatalogProcessOutboxMessagesJob`.
+
+Customers publishes a single `CustomerChanged` message with the full current state and a growing `Version`;
+each of its domain events carries that state (`CustomerState`). Consumers create a missing copy and ignore
+versions that are not newer. Notifications keys its inbox by message id.
 
 When adding a new domain event that should cross module boundaries: add the domain event in the core
 project, add a separate public integration event record in `Modular.<Module>.IntegrationEvents` (no type
@@ -115,7 +122,9 @@ named `OrderDbContext`, distinct from `Modular.Orders.OrderDbContext` — check 
 class name, when working across these two) for the order-shipping side, *and* it uses Marten for event
 sourcing (`AddWarehouseConsumers` configures `AddMarten` with `StreamIdentity.AsString` and a
 `DatabaseSchemaName` of `"Warehouse"`), publishing through `IntegrationEventPublisher` subscribed to Marten
-projections instead of the outbox/Quartz pattern used elsewhere. Don't assume Catalog/Orders conventions
+projections instead of the outbox/Quartz pattern used elsewhere. The async daemon runs in `HotCold` mode, events store the
+correlation id that links the publish span to the request, the Marten event id is the message id, and the
+subscription retries until the broker accepts. Don't assume Catalog/Orders conventions
 (outbox table, `ProcessOutboxMessagesJob`) apply here.
 
 ### Payments

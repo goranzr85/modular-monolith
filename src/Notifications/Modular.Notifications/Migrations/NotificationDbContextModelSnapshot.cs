@@ -19,7 +19,7 @@ namespace Modular.Notifications.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Notifications")
-                .HasAnnotation("ProductVersion", "9.0.19")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -30,7 +30,10 @@ namespace Modular.Notifications.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.ComplexProperty<Dictionary<string, object>>("Contact", "Modular.Notifications.Customers.Customer.Contact#Contact", b1 =>
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Contact", "Modular.Notifications.Customers.Customer.Contact#Contact", b1 =>
                         {
                             b1.IsRequired();
 
@@ -50,7 +53,7 @@ namespace Modular.Notifications.Migrations
                                 .HasColumnName("PrimaryContactType");
                         });
 
-                    b.ComplexProperty<Dictionary<string, object>>("FullName", "Modular.Notifications.Customers.Customer.FullName#FullName", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "FullName", "Modular.Notifications.Customers.Customer.FullName#FullName", b1 =>
                         {
                             b1.IsRequired();
 

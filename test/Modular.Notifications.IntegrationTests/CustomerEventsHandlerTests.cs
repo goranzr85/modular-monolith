@@ -27,9 +27,8 @@ public sealed class CustomerEventsHandlerTests
         NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
 
         Guid customerId = Guid.NewGuid();
-        CustomerCreatedEvent createdEvent = new(customerId,
+        CustomerChanged createdEvent = Changed(customerId, 1,
             new FullName("John", null, "Doe"),
-            new Address("123 Main St", "Springfield", "IL", "62704"),
             new ContactInfo("john@example.com", null, PrimaryContactType.Email));
 
         await app.Publisher.PublishAsync(createdEvent);
@@ -51,9 +50,8 @@ public sealed class CustomerEventsHandlerTests
         NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
 
         Guid customerId = Guid.NewGuid();
-        CustomerCreatedEvent createdEvent = new(customerId,
+        CustomerChanged createdEvent = Changed(customerId, 1,
             new FullName("Jane", null, "Roe"),
-            new Address("456 Oak Ave", "Chicago", "IL", "60601"),
             new ContactInfo("jane@example.com", null, PrimaryContactType.Email));
 
         await app.Publisher.PublishAsync(createdEvent);
@@ -76,15 +74,15 @@ public sealed class CustomerEventsHandlerTests
         NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
 
         Guid customerId = Guid.NewGuid();
-        await app.Publisher.PublishAsync(new CustomerCreatedEvent(customerId,
+        await app.Publisher.PublishAsync(Changed(customerId, 1,
             new FullName("John", null, "Doe"),
-            new Address("123 Main St", "Springfield", "IL", "62704"),
             new ContactInfo("john@example.com", null, PrimaryContactType.Email)));
         Customer? created = await Eventually.WaitForAsync(() =>
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId));
         Assert.NotNull(created);
 
-        await app.Publisher.PublishAsync(new CustomerChangedNameEvent(customerId, new FullName("Jonathan", "Q", "Doer")));
+        await app.Publisher.PublishAsync(Changed(customerId, 2, new FullName("Jonathan", "Q", "Doer"),
+            new ContactInfo("john@example.com", null, PrimaryContactType.Email)));
 
         Customer? customer = await Eventually.WaitForAsync(() =>
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && c.FullName.FirstName == "Jonathan"));
@@ -100,11 +98,17 @@ public sealed class CustomerEventsHandlerTests
         // Customer with the null-forgiving operator, throwing a NullReferenceException at runtime.
         await using NotificationTestApp app = await _fixture.CreateAppAsync();
 
-        await app.Publisher.PublishAsync(new CustomerChangedNameEvent(Guid.NewGuid(), new FullName("Ghost", null, "Customer")));
+        await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+        NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
+        Guid customerId = Guid.NewGuid();
+
+        await app.Publisher.PublishAsync(Changed(customerId, 2, new FullName("Ghost", null, "Customer"),
+            new ContactInfo($"{customerId:N}@example.com", null, PrimaryContactType.Email)));
 
         // A failing consumer exhausts retries and dead-letters the message; a successful one never does.
         await Task.Delay(TimeSpan.FromSeconds(2));
         Assert.False(await DeadLetterQueueHasMessageAsync<CustomerEventsHandler>(app.Connection));
+        Assert.True(await dbContext.Customers.AsNoTracking().AnyAsync(c => c.Id == customerId));
     }
 
     [Fact]
@@ -115,15 +119,14 @@ public sealed class CustomerEventsHandlerTests
         NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
 
         Guid customerId = Guid.NewGuid();
-        await app.Publisher.PublishAsync(new CustomerCreatedEvent(customerId,
+        await app.Publisher.PublishAsync(Changed(customerId, 1,
             new FullName("John", null, "Doe"),
-            new Address("123 Main St", "Springfield", "IL", "62704"),
             new ContactInfo("john@example.com", null, PrimaryContactType.Email)));
         Customer? created = await Eventually.WaitForAsync(() =>
             dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId));
         Assert.NotNull(created);
 
-        await app.Publisher.PublishAsync(new CustomerChangedContactInformationEvent(customerId,
+        await app.Publisher.PublishAsync(Changed(customerId, 2, new FullName("John", null, "Doe"),
             new ContactInfo(null, "+15551234567", PrimaryContactType.Phone)));
 
         Customer? customer = await Eventually.WaitForAsync(() =>
@@ -139,12 +142,24 @@ public sealed class CustomerEventsHandlerTests
         // Regression test: same missing-return bug as the name-change handler.
         await using NotificationTestApp app = await _fixture.CreateAppAsync();
 
-        await app.Publisher.PublishAsync(new CustomerChangedContactInformationEvent(Guid.NewGuid(),
+        await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+        NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
+        Guid customerId = Guid.NewGuid();
+
+        await app.Publisher.PublishAsync(Changed(customerId, 3, new FullName("Ghost", null, "Customer"),
             new ContactInfo("ghost@example.com", null, PrimaryContactType.Email)));
 
         // A failing consumer exhausts retries and dead-letters the message; a successful one never does.
         await Task.Delay(TimeSpan.FromSeconds(2));
         Assert.False(await DeadLetterQueueHasMessageAsync<CustomerEventsHandler>(app.Connection));
+        Assert.True(await dbContext.Customers.AsNoTracking().AnyAsync(c => c.Id == customerId));
+    }
+
+    private static CustomerChanged Changed(Guid customerId, long version, FullName fullName, ContactInfo contact)
+    {
+        Address address = new("123 Main St", "Springfield", "IL", "62704");
+
+        return new CustomerChanged(customerId, version, fullName, address, address, contact);
     }
 
     private static async Task<bool> DeadLetterQueueHasMessageAsync<TConsumer>(RabbitMQ.Client.IConnection connection)
