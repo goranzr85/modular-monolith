@@ -100,5 +100,5 @@ GitHub Actions runs the build and tests, the client build and the end-to-end tes
 The plan for finishing the shop, with every decision and the order of work, is in [`docs/spec.md`](docs/spec.md).
 
 * [ ] Frontend unit tests
-* [ ] Architectural boundary enforcement using **ArchUnitNET**
+* [x] Architectural boundary enforcement using **ArchUnitNET**
 * [ ] Structured logging via **Serilog**

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common;
 using Modular.Notifications.Errors;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 
 namespace Modular.Notifications.Infrastructure.NotificationSenders;
 internal sealed class NotificationSenderFactory : INotificationSender

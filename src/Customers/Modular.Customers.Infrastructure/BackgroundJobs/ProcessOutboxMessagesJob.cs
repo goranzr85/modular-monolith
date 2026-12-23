@@ -40,16 +40,18 @@ public sealed class ProcessOutboxMessagesJob : IJob
 
         foreach (OutboxMessage outboxMessage in outboxMessages)
         {
-            var deserialized = JsonConvert.DeserializeObject(outboxMessage.Content, new JsonSerializerSettings
+            var domainEvent = JsonConvert.DeserializeObject(outboxMessage.Content, new JsonSerializerSettings
             {
                 TypeNameHandling = TypeNameHandling.All
             });
 
-            if (deserialized is not IIntegrationEvent integrationEvent)
+            if (domainEvent is null)
             {
                 _logger.LogError("Failed to deserialize integration event: {@OutboxMessage}", outboxMessage);
                 continue;
             }
+
+            var integrationEvent = DomainToIntegrationEventConverter.Convert((IDomainEvent)domainEvent);
 
             var pipeline = _pipelineProvider.GetPipeline(Constants.ResiliencePipelineName);
 

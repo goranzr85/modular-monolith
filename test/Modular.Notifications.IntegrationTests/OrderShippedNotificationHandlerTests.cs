@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Xunit;
 
 namespace Modular.Notifications.IntegrationTests;

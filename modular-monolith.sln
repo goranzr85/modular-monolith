@@ -33,7 +33,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{31555A
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Catalog.Infrastructure", "src\Catalog\Modular.Catalog.Infrastructure\Modular.Catalog.Infrastructure.csproj", "{40A1132B-F062-466A-A790-D8345D707897}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Modular.Catalog.IntegrationEvents", "src\Catalog\Modular.ProductIntegrationEvents\Modular.Catalog.IntegrationEvents.csproj", "{D0687241-D572-437D-AFBC-E6091E701107}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Modular.Catalog.IntegrationEvents", "src\Catalog\Modular.Catalog.IntegrationEvents\Modular.Catalog.IntegrationEvents.csproj", "{D0687241-D572-437D-AFBC-E6091E701107}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Common", "src\Common\Modular.Common\Modular.Common.csproj", "{CCD2145F-65A9-4DAE-8323-C851FCDFFF36}"
 EndProject
@@ -41,7 +41,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Catalog", "src\Cata
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Customers", "src\Customers\Modular.Customers\Modular.Customers.csproj", "{9BD990DA-40C2-4BFF-B2BC-8112492E8B73}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Orders.Integrations", "src\Orders\Modular.Orders.IntegrationEvents\Modular.Orders.Integrations.csproj", "{0AFFB84F-8362-48A8-8607-F49DB59990E7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Orders.IntegrationEvents", "src\Orders\Modular.Orders.IntegrationEvents\Modular.Orders.IntegrationEvents.csproj", "{0AFFB84F-8362-48A8-8607-F49DB59990E7}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Orders.Infrastructure", "src\Orders\Modular.Orders.Infrastructure\Modular.Orders.Infrastructure.csproj", "{764F8CE0-EF7F-432E-8FDF-F421A64589A9}"
 EndProject
@@ -82,6 +82,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Notifications.IntegrationTests", "test\Modular.Notifications.IntegrationTests\Modular.Notifications.IntegrationTests.csproj", "{D7A91E90-EA82-41C9-9120-23615B0BAAE3}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.Warehouse.IntegrationTests", "test\Modular.Warehouse.IntegrationTests\Modular.Warehouse.IntegrationTests.csproj", "{7F135A48-5355-4887-9FB7-68F2F8FA8635}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Modular.ArchitectureTests", "test\Modular.ArchitectureTests\Modular.ArchitectureTests.csproj", "{9005F9D8-05E6-400B-8ED1-9C602656D829}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -405,6 +407,18 @@ Global
 		{7F135A48-5355-4887-9FB7-68F2F8FA8635}.Release|x64.Build.0 = Release|Any CPU
 		{7F135A48-5355-4887-9FB7-68F2F8FA8635}.Release|x86.ActiveCfg = Release|Any CPU
 		{7F135A48-5355-4887-9FB7-68F2F8FA8635}.Release|x86.Build.0 = Release|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Debug|x64.Build.0 = Debug|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Debug|x86.Build.0 = Debug|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Release|x64.ActiveCfg = Release|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Release|x64.Build.0 = Release|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Release|x86.ActiveCfg = Release|Any CPU
+		{9005F9D8-05E6-400B-8ED1-9C602656D829}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -441,6 +455,7 @@ Global
 		{4853E17F-2BCE-418E-BB7E-501E5A16132F} = {17149432-86C3-4C43-9C66-D94BF1F2F64E}
 		{D7A91E90-EA82-41C9-9120-23615B0BAAE3} = {17149432-86C3-4C43-9C66-D94BF1F2F64E}
 		{7F135A48-5355-4887-9FB7-68F2F8FA8635} = {17149432-86C3-4C43-9C66-D94BF1F2F64E}
+		{9005F9D8-05E6-400B-8ED1-9C602656D829} = {17149432-86C3-4C43-9C66-D94BF1F2F64E}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {18C99B7E-EC34-4186-9A06-C97F1FDC646F}

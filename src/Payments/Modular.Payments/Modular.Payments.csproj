@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Common\Modular.Common\Modular.Common.csproj" />
-    <ProjectReference Include="..\..\Orders\Modular.Orders.IntegrationEvents\Modular.Orders.Integrations.csproj" />
+    <ProjectReference Include="..\..\Orders\Modular.Orders.IntegrationEvents\Modular.Orders.IntegrationEvents.csproj" />
     <ProjectReference Include="..\Modular.Payments.IntegrationEvents\Modular.Payments.IntegrationEvents.csproj" />
   </ItemGroup>
 

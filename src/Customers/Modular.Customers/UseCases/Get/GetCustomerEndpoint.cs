@@ -30,7 +30,7 @@ public sealed class GetCustomerEndpoint : ICarterModule
        .WithTags(Constants.EndpointTag)
        .Produces(StatusCodes.Status404NotFound)
        .Produces(StatusCodes.Status200OK)
-       .RequireAuthorization();
+       .RequireAuthorization(policy => policy.RequirePermission(Permissions.CustomerView));
 
         app.MapGet("/api/customers", async (CustomerDbContext customerDbContext, HttpContext httpContext, CancellationToken cancellationToken) =>
         {

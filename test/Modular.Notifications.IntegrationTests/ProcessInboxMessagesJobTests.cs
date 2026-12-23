@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Modular.Common;
 using Modular.Notifications.Infrastructure.BackgroundJobs;
 using Modular.Notifications.Infrastructure.NotificationSenders;
-using Modular.Orders.Integrations;
+using Modular.Orders.IntegrationEvents;
 using Xunit;
 
 namespace Modular.Notifications.IntegrationTests;
