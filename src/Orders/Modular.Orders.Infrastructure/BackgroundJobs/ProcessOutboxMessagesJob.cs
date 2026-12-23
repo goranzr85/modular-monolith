@@ -1,11 +1,9 @@
 ﻿using System.Diagnostics;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Modular.Common;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
 using Modular.Orders;
-using Newtonsoft.Json;
+using Polly;
 using Polly.Registry;
 using Quartz;
 
@@ -33,38 +31,16 @@ public sealed class ProcessOutboxMessagesJob : IJob
     {
         using Activity? activity = RabbitMqTelemetry.StartBatchActivity("Orders outbox.process");
 
-        List<OutboxMessage> outboxMessages = await _orderDbContext.OutboxMessages
-             .Where(m => m.ProcessedOnUtc == null)
-             .Take(20)
-             .ToListAsync(CancellationToken.None);
+        ResiliencePipeline pipeline = _pipelineProvider.GetPipeline(Constants.ResiliencePipelineName);
 
-        activity.SetBatchSize(outboxMessages.Count);
+        int count = await OutboxProcessor.ProcessAsync(_orderDbContext,
+            domainEvent => domainEvent,
+            (message, outboxMessage) => pipeline.ExecuteAsync(async ct =>
+                await _publisher.PublishAsync(message, outboxMessage.Id, outboxMessage.TraceParent, ct),
+                CancellationToken.None).AsTask(),
+            _logger);
 
-        foreach (OutboxMessage outboxMessage in outboxMessages)
-        {
-            var domainEvent = JsonConvert.DeserializeObject(outboxMessage.Content, new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.All
-            });
-
-            if (domainEvent is null)
-            {
-                _logger.LogError("Failed to deserialize domain event: {@OutboxMessage}", outboxMessage);
-                continue;
-            }
-
-            var pipeline = _pipelineProvider.GetPipeline(Constants.ResiliencePipelineName);
-
-            await pipeline.ExecuteAsync(async ct =>
-            {
-                await _publisher.PublishAsync(domainEvent, outboxMessage.TraceParent, ct);
-            }, CancellationToken.None);
-
-            outboxMessage.ProcessedOnUtc = DateTime.UtcNow;
-        }
-
-        await _orderDbContext.SaveChangesAsync(CancellationToken.None);
-
-        _logger.LogBatchProcessed(outboxMessages.Count, "outbox");
+        activity.SetBatchSize(count);
+        _logger.LogBatchProcessed(count, "outbox");
     }
 }

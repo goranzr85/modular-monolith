@@ -19,6 +19,8 @@ public sealed class EventsToOutboxMessagesInterceptors : SaveChangesInterceptor
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
 
+        DateTime occurredOnUtc = DateTime.UtcNow;
+
         var outBoxMessages = dbContext.ChangeTracker
             .Entries<AggregateRoot>()
             .Select(x => x.Entity)
@@ -30,10 +32,10 @@ public sealed class EventsToOutboxMessagesInterceptors : SaveChangesInterceptor
 
                 return events;
             })
-            .Select(@event => new OutboxMessage()
+            .Select((@event, index) => new OutboxMessage()
             {
                 Id = Guid.NewGuid(),
-                OccurredOnUtc = DateTime.UtcNow,
+                OccurredOnUtc = occurredOnUtc.AddTicks(index * TimeSpan.TicksPerMicrosecond),
                 Type = @event.GetType().Name,
                 Content = JsonConvert.SerializeObject(@event,
                 new JsonSerializerSettings

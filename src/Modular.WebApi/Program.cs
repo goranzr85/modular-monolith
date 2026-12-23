@@ -34,16 +34,18 @@ builder.Services.AddCors(options =>
     });
 });
 
+TimeSpan jobInterval = builder.Configuration.GetValue("Jobs:Interval", TimeSpan.FromSeconds(2));
+
 builder.Services
     .RegisterCustomerModule(builder.Configuration)
-    .RegisterCustomersBackgroundJobs();
+    .RegisterCustomersBackgroundJobs(jobInterval);
 builder.Services
     .RegisterCatalogModule(builder.Configuration)
-    .RegisterCatalogsBackgroundJobs();
+    .RegisterCatalogsBackgroundJobs(jobInterval);
 
 builder.Services
     .RegisterNotificationsModule(builder.Configuration)
-    .RegisterNotificationsBackgroundJobs();
+    .RegisterNotificationsBackgroundJobs(jobInterval);
 
 builder.Services.RegisterOrderModule(builder.Configuration);
 
@@ -74,11 +76,11 @@ builder.AddRabbitMQClient("rabbitmq");
 builder.Services.AddSingleton<IIntegrationEventPublisher, RabbitMqIntegrationEventPublisher>();
 
 builder.Services.AddOrderConsumers();
-builder.Services.AddWarehouseConsumers(builder.Configuration);
 builder.Services.AddNotificationConsumers();
 builder.Services
     .RegisterPaymentsModule(builder.Configuration)
     .AddPaymentsConsumers();
+builder.Services.AddWarehouseConsumers(builder.Configuration);
 
 builder.Services.AddTransient<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 

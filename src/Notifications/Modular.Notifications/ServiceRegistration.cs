@@ -27,6 +27,7 @@ public static class ServiceRegistration
 
     public static IServiceCollection AddNotificationConsumers(this IServiceCollection services)
     {
+        services.AddScoped<MessageContext>();
         services.AddScoped<CustomerEventsHandler>();
         services.AddScoped<OrderShippedNotificationHandler>();
 

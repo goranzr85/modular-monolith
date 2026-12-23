@@ -33,8 +33,8 @@ public sealed class ProcessOutboxMessagesJobTests
         CreateCustomerCommandHandler createHandler = scope.ServiceProvider.GetRequiredService<CreateCustomerCommandHandler>();
         CustomerDbContext dbContext = scope.ServiceProvider.GetRequiredService<CustomerDbContext>();
 
-        await using PublishedMessageListener<CustomerCreatedEvent> listener =
-            await PublishedMessageListener<CustomerCreatedEvent>.StartAsync(_fixture.Connection);
+        await using PublishedMessageListener<CustomerChanged> listener =
+            await PublishedMessageListener<CustomerChanged>.StartAsync(_fixture.Connection);
 
         string email = $"{Unique()}@example.com";
         CreateCustomerCommand createCommand = new("John", null, "Doe", ValidAddress(), null, email, null, PrimaryContactType.Email);
@@ -51,7 +51,7 @@ public sealed class ProcessOutboxMessagesJobTests
         Assert.NotNull(outboxMessage);
         Assert.NotNull(outboxMessage.ProcessedOnUtc);
 
-        Assert.True(await listener.AnyAsync(e => e.Id == customerId));
+        Assert.True(await listener.AnyAsync(e => e.CustomerId == customerId));
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public sealed class ProcessOutboxMessagesJobTests
         ProcessOutboxMessagesJob job = ActivatorUtilities.CreateInstance<ProcessOutboxMessagesJob>(scope.ServiceProvider);
         await job.Execute(null!);
 
-        await using PublishedMessageListener<CustomerChangedShippingAddressEvent> listener =
-            await PublishedMessageListener<CustomerChangedShippingAddressEvent>.StartAsync(_fixture.Connection);
+        await using PublishedMessageListener<CustomerChanged> listener =
+            await PublishedMessageListener<CustomerChanged>.StartAsync(_fixture.Connection);
 
         AddressDto newShipping = new("999 Pine Rd", "Austin", "73301", "TX");
         ChangeCustomerCommand changeCommand = new(customerId, "Jane", null, "Roe", ValidAddress(), newShipping, email, null, PrimaryContactType.Email);
@@ -87,6 +87,6 @@ public sealed class ProcessOutboxMessagesJobTests
                 && m.ProcessedOnUtc != null);
         Assert.True(processed);
 
-        Assert.True(await listener.AnyAsync(e => e.CustomerId == customerId));
+        Assert.True(await listener.AnyAsync(e => e.CustomerId == customerId && e.ShippingAddress.Street == newShipping.Street));
     }
 }

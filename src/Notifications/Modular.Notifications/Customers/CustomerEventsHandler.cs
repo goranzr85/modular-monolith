@@ -6,9 +6,7 @@ using CustomerContact = Modular.Common.User.Contact;
 using CustomerFullName = Modular.Common.User.FullName;
 
 namespace Modular.Notifications.Customers;
-internal sealed class CustomerEventsHandler : IIntegrationEventConsumer<CustomerCreatedEvent>,
-    IIntegrationEventConsumer<CustomerChangedNameEvent>,
-    IIntegrationEventConsumer<CustomerChangedContactInformationEvent>
+internal sealed class CustomerEventsHandler : IIntegrationEventConsumer<CustomerChanged>
 {
     private readonly NotificationDbContext _dbContext;
     private readonly ILogger<CustomerEventsHandler> _logger;
@@ -19,68 +17,29 @@ internal sealed class CustomerEventsHandler : IIntegrationEventConsumer<Customer
         _logger = logger;
     }
 
-    public async Task ConsumeAsync(CustomerCreatedEvent message, CancellationToken cancellationToken)
+    public async Task ConsumeAsync(CustomerChanged message, CancellationToken cancellationToken)
     {
-        Customer? customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == message.Id, cancellationToken);
+        Customer? customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == message.CustomerId, cancellationToken);
 
-        if (customer is not null)
+        if (customer is null)
         {
-            _logger.LogWarning("Customer with ID {CustomerId} already exists in the database.", message.Id);
+            customer = new Customer { Id = message.CustomerId };
+            _dbContext.Customers.Add(customer);
+        }
+        else if (message.Version <= customer.Version)
+        {
+            _logger.LogInformation("Ignoring version {Version} of customer {CustomerId}; version {CurrentVersion} is stored.",
+                message.Version, message.CustomerId, customer.Version);
             return;
         }
 
         FullName fullName = message.FullName;
         ContactInfo contact = message.Contact;
 
-        customer = new Customer
-        {
-            Id = message.Id,
-            FullName = CustomerFullName.Create(fullName.FirstName, fullName.MiddleName, fullName.LastName).Value,
-            Contact = new CustomerContact(contact.Email, contact.PhoneNumber, contact.PrimaryContactType),
-        };
-
-        await _dbContext.Customers.AddAsync(customer, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task ConsumeAsync(CustomerChangedNameEvent message, CancellationToken cancellationToken)
-    {
-        Customer? customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == message.CustomerId, cancellationToken);
-
-        if (customer is null)
-        {
-            _logger.LogWarning("Customer with ID {CustomerId} does not exist in the database.", message.CustomerId);
-            return;
-        }
-
-        FullName fullName = message.FullName;
-
         customer.FullName = CustomerFullName.Create(fullName.FirstName, fullName.MiddleName, fullName.LastName).Value;
+        customer.Contact = new CustomerContact(contact.Email, contact.PhoneNumber, contact.PrimaryContactType);
+        customer.Version = message.Version;
 
-        _dbContext.Customers.Update(customer);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task ConsumeAsync(CustomerChangedContactInformationEvent message, CancellationToken cancellationToken)
-    {
-        Customer? customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == message.CustomerId, cancellationToken);
-
-        if (customer is null)
-        {
-            _logger.LogWarning("Customer with ID {CustomerId} does not exist in the database.", message.CustomerId);
-            return;
-        }
-
-        var contact = message.ContactInfo;
-
-        customer.Contact = new CustomerContact
-        (
-            contact.Email,
-            contact.PhoneNumber,
-            contact.PrimaryContactType
-        );
-
-        _dbContext.Customers.Update(customer);
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 }

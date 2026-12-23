@@ -1,5 +1,6 @@
 using ErrorOr;
 using Modular.Common;
+using Modular.Common.Events;
 using Modular.Common.User;
 using Modular.Customers.Errors;
 using Modular.Customers.Models.DomainEvents;
@@ -15,6 +16,7 @@ public sealed class Customer : AggregateRoot
     public Address Address { get; private set; }
     public Address? ShippingAddress { get; private set; }
     public Contact Contact { get; private set; }
+    public long Version { get; private set; }
 
     private Customer() { }
 
@@ -35,6 +37,8 @@ public sealed class Customer : AggregateRoot
         }
 
         Address = newAddress;
+
+        RaiseChange(state => new CustomerChangedAddressEvent(state));
     }
 
     internal void ChangeShippingAddress(Address newShipingAddress)
@@ -44,13 +48,9 @@ public sealed class Customer : AggregateRoot
             return;
         }
 
-        RaiseEvent(new CustomerChangedShippingAddressEvent(Id,
-            newShipingAddress.Street,
-            newShipingAddress.City,
-            newShipingAddress.State,
-            newShipingAddress.Zip));
-
         ShippingAddress = newShipingAddress;
+
+        RaiseChange(state => new CustomerChangedShippingAddressEvent(state));
     }
 
     internal void ChangeContact(Contact contact)
@@ -60,12 +60,9 @@ public sealed class Customer : AggregateRoot
             return;
         }
 
-        RaiseEvent(new CustomerChangedContactInformationEvent(Id,
-            contact.Email,
-            contact.Phone,
-            contact.PrimaryContactType));
-
         Contact = contact;
+
+        RaiseChange(state => new CustomerChangedContactInformationEvent(state));
     }
 
     internal ErrorOr<Unit> ChangeFullName(FullName fullName)
@@ -75,12 +72,9 @@ public sealed class Customer : AggregateRoot
             return CustomerErrors.InvalidFullName();
         }
 
-        RaiseEvent(new CustomerChangedNameEvent(Id,
-            fullName.FirstName,
-            fullName.MiddleName,
-            fullName.LastName));
-
         FullName = fullName;
+
+        RaiseChange(state => new CustomerChangedNameEvent(state));
 
         return Unit.Value;
     }
@@ -105,11 +99,21 @@ public sealed class Customer : AggregateRoot
         var id = Ulid.NewUlid().ToGuid();
         Customer customer = new(id, fullName, address, shippingAddress ?? address, contact);
 
-        customer.RaiseEvent(new CustomerCreatedEvent(id,
-            fullName.FirstName, fullName.MiddleName, fullName.LastName,
-            address.Street, address.City, address.State, address.Zip,
-            contact.Email, contact.Phone, contact.PrimaryContactType));
+        customer.RaiseChange(state => new CustomerCreatedEvent(state));
 
         return customer;
+    }
+
+    private void RaiseChange(Func<CustomerState, IDomainEvent> toEvent)
+    {
+        Version++;
+
+        Address shippingAddress = ShippingAddress ?? Address;
+
+        RaiseEvent(toEvent(new CustomerState(Id, Version,
+            FullName.FirstName, FullName.MiddleName, FullName.LastName,
+            Address.Street, Address.City, Address.State, Address.Zip,
+            shippingAddress.Street, shippingAddress.City, shippingAddress.State, shippingAddress.Zip,
+            Contact.Email, Contact.Phone, Contact.PrimaryContactType)));
     }
 }

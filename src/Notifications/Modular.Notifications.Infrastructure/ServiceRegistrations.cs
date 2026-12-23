@@ -6,17 +6,17 @@ using Quartz;
 namespace Modular.Notifications.Infrastructure;
 public static class ServiceRegistrations
 {
-    public static IServiceCollection RegisterNotificationsBackgroundJobs(this IServiceCollection services)
+    public static IServiceCollection RegisterNotificationsBackgroundJobs(this IServiceCollection services, TimeSpan? jobInterval = null)
     {
         services.AddKeyedScoped<INotificationSender, EmailNotificationsSender>(EmailNotificationsSender.Key);
         services.AddKeyedScoped<INotificationSender, SmsNotificationsSender>(SmsNotificationsSender.Key);
         services.AddScoped<INotificationSender, NotificationSenderFactory>();
-        services.RegisterQuartz();
+        services.RegisterQuartz(jobInterval ?? TimeSpan.FromSeconds(2));
 
         return services;
     }
 
-    private static void RegisterQuartz(this IServiceCollection services)
+    private static void RegisterQuartz(this IServiceCollection services, TimeSpan jobInterval)
     {
         services.AddQuartz(configure =>
         {
@@ -28,7 +28,7 @@ public static class ServiceRegistrations
                     .Build();
             })
             .AddTrigger(trigger => trigger.ForJob(jobKey)
-                                        .WithSimpleSchedule(schedule => schedule.WithIntervalInSeconds(10)
+                                        .WithSimpleSchedule(schedule => schedule.WithInterval(jobInterval)
                                         .RepeatForever()));
 
         });

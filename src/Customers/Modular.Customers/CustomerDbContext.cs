@@ -22,9 +22,16 @@ public sealed class CustomerDbContext : DbContext
 
         modelBuilder.ApplyConfiguration(new OutputMessageConfiguration());
 
+        modelBuilder.Entity<OutboxMessage>()
+            .Property(m => m.Content)
+            .HasMaxLength(-1);
+
         modelBuilder.Entity<Customer>(builder =>
         {
             builder.HasKey(c => c.Id);
+
+            builder.Property(c => c.Version)
+                .IsConcurrencyToken();
 
             builder.ComplexProperty(c => c.FullName, buildAction =>
             {

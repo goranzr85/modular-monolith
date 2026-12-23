@@ -44,7 +44,8 @@ var webapi = builder.AddProject<Projects.Modular_WebApi>("modular-webapi")
 
 if (isE2E)
 {
-    webapi.WithHttpHealthCheck("/health", endpointName: "https");
+    webapi.WithHttpHealthCheck("/health", endpointName: "https")
+        .WithEnvironment("Jobs__Interval", "00:00:00.500");
 }
 else
 {
