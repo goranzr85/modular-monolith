@@ -12,6 +12,7 @@ using Modular.Orders.UseCases.Orders.Cancel;
 using Modular.Orders.UseCases.Orders.Get;
 using Modular.Orders.UseCases.Orders.List;
 using Modular.Orders.UseCases.Orders.Models;
+using Modular.Orders.UseCases.Orders.PaymentSucceeded;
 using Modular.Orders.UseCases.Orders.Place;
 using Modular.Orders.UseCases.Orders.StockRejected;
 using Modular.Orders.UseCases.Orders.StockReserved;
@@ -41,10 +42,12 @@ public static class ServiceRegistration
         services.AddScoped<ProductChangedEventHandler>();
         services.AddScoped<StockReservedHandler>();
         services.AddScoped<StockReservationRejectedHandler>();
+        services.AddScoped<PaymentSucceededHandler>();
 
         services.AddHostedService<RabbitMqConsumerHostedService<ProductChangedEventHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<StockReservedHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<StockReservationRejectedHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<PaymentSucceededHandler>>();
 
         return services;
     }

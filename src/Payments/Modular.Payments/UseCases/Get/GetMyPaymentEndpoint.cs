@@ -1,0 +1,29 @@
+using System.Security.Claims;
+using Carter;
+using ErrorOr;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Modular.Authorization;
+using Modular.Common;
+using Modular.Payments.Authorization;
+
+namespace Modular.Payments.UseCases.Get;
+
+public sealed class GetMyPaymentEndpoint : ICarterModule
+{
+    public void AddRoutes(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/my/payments/{orderId:guid}", async (Guid orderId, ClaimsPrincipal user, GetPaymentQueryHandler handler, CancellationToken cancellationToken) =>
+        {
+            ErrorOr<PaymentDetails> response = await handler.Handle(new GetPaymentQuery(orderId, user.GetCustomerId()), cancellationToken);
+
+            return response.ToResult(Results.Ok);
+        })
+        .WithName("GetMyPayment")
+        .WithTags(Constants.EndpointTag)
+        .Produces(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound)
+        .RequireAuthorization(policy => policy.RequireCustomer(Permissions.PaymentOwn));
+    }
+}

@@ -35,6 +35,7 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             {
                 OrderPlaced placed => new ReserveStock(placed.OrderId,
                     placed.Items.Select(item => new ReserveStockItem(item.Sku, item.Quantity)).ToArray()),
+                OrderStockReserved reserved => await RequestPaymentAsync(reserved, operations, cancellationToken),
                 OrderCanceled canceled => await DescribeAsync(canceled, operations, cancellationToken),
                 _ => null
             };
@@ -43,7 +44,7 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             {
                 await publisher.PublishUntilConfirmedAsync(message, @event.Id, @event.CorrelationId, logger, cancellationToken);
             }
-            else if (@event.Data is not OrderStockReserved)
+            else if (@event.Data is not OrderPaid)
             {
                 string eventType = @event.Data.GetType().Name;
                 logger.LogError("Event {EventId} of type {EventType} has no integration event mapping; recorded as failed.",
@@ -63,10 +64,21 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
     private static async Task<OrderCanceledIntegrationEvent> DescribeAsync(OrderCanceled canceled, IDocumentOperations operations,
         CancellationToken cancellationToken)
     {
-        Order order = await operations.Events.AggregateStreamAsync<Order>(canceled.OrderId, token: cancellationToken)
-            ?? throw new InvalidOperationException($"Order {canceled.OrderId} has no events.");
+        Order order = await LoadAsync(canceled.OrderId, operations, cancellationToken);
 
         return new OrderCanceledIntegrationEvent(order.Id, order.CustomerId, canceled.Reason, canceled.MissingSkus, order.WasPaid,
             order.Items.Select(item => new OrderedItem(item.Sku, item.Name, item.Price, item.Quantity)).ToArray(), order.Total);
     }
+
+    private static async Task<RequestPayment> RequestPaymentAsync(OrderStockReserved reserved, IDocumentOperations operations,
+        CancellationToken cancellationToken)
+    {
+        Order order = await LoadAsync(reserved.OrderId, operations, cancellationToken);
+
+        return new RequestPayment(order.Id, order.CustomerId, order.Total);
+    }
+
+    private static async Task<Order> LoadAsync(Guid orderId, IDocumentOperations operations, CancellationToken cancellationToken) =>
+        await operations.Events.AggregateStreamAsync<Order>(orderId, token: cancellationToken)
+            ?? throw new InvalidOperationException($"Order {orderId} has no events.");
 }

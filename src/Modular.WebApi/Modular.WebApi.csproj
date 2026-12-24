@@ -29,6 +29,7 @@
 		<ProjectReference Include="..\Notifications\Modular.Notifications\Modular.Notifications.csproj" />
 		<ProjectReference Include="..\Orders\Modular.Orders.Infrastructure\Modular.Orders.Infrastructure.csproj" />
 		<ProjectReference Include="..\Orders\Modular.Orders\Modular.Orders.csproj" />
+		<ProjectReference Include="..\Payments\Modular.Payments.Infrastructure\Modular.Payments.Infrastructure.csproj" />
 		<ProjectReference Include="..\Payments\Modular.Payments\Modular.Payments.csproj" />
 		<ProjectReference Include="..\Warehouse\Modular.Warehouse\Modular.Warehouse.csproj" />
 	</ItemGroup>
