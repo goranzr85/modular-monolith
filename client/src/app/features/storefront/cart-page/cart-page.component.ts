@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CartService } from '../../../core/cart/cart.service';
@@ -9,6 +9,7 @@ import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.componen
 import { CatalogService } from '../../catalog/data/catalog.service';
 import { CartQuantityComponent } from '../cart-quantity/cart-quantity.component';
 import { CartContents } from '../data/cart-contents';
+import { MyOrdersService } from '../data/my-orders.service';
 import { StockLabelComponent } from '../stock-label/stock-label.component';
 
 @Component({
@@ -91,4 +92,13 @@ export class CartPageComponent {
   protected readonly auth = inject(AuthService);
   protected readonly catalog = inject(CatalogService);
   protected readonly contents = inject(CartContents);
+  private readonly orders = inject(MyOrdersService);
+
+  constructor() {
+    effect(() => {
+      if (this.auth.isAuthenticated()) {
+        untracked(() => this.orders.settlePending().subscribe());
+      }
+    });
+  }
 }

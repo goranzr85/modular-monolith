@@ -23,7 +23,7 @@ flowchart LR
 
 * **Outbox pattern:** domain state and events are saved in the same database transaction, then published to RabbitMQ by a background job, in order and with publisher confirms. Every message has a stable id, a failed consumer retries with pauses before the message is dead-lettered, and an unavailable broker loses nothing.
 * **Event sourcing:** the Orders and Warehouse modules store orders, stock changes and reservations as event streams with **Marten**, each in its own store, and publish them from a Marten subscription.
-* **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels and a cart, no sign-in; registration and the address step of checkout) and the operator console under `/console`.
+* **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels and a cart, no sign-in; registration, checkout and the shopper's orders) and the operator console under `/console`.
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
@@ -68,9 +68,9 @@ The Keycloak realm is imported from the repository with two local development us
 | User | Password | Can use |
 |---|---|---|
 | `operator` | `operator` | The operator console |
-| `shopper` | `shopper` | Checkout in the storefront, no operator area |
+| `shopper` | `shopper` | Checkout and their own orders in the storefront, no operator area |
 
-Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Ordering is not open yet: checkout ends with saving the address.
+Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Orders can be placed and canceled, but not paid yet, so they expire after 30 minutes.
 
 ### Sample data
 

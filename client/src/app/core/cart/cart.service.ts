@@ -11,6 +11,8 @@ export interface CartItem {
   price: number;
 }
 
+export type OrderedQuantity = Pick<CartItem, 'sku' | 'quantity'>;
+
 /**
  * The cart belongs to the browser, not to an account: it lives in
  * localStorage, sign-in does not touch it, and only signing out empties it
@@ -66,6 +68,31 @@ export class CartService {
     if (this._items().some((item) => prices.has(item.sku) && prices.get(item.sku) !== item.price)) {
       this.change((items) => items.map((item) => ({ ...item, price: prices.get(item.sku) ?? item.price })));
     }
+  }
+
+  take(ordered: readonly OrderedQuantity[]): void {
+    const quantities = new Map(ordered.map((item) => [item.sku, item.quantity]));
+
+    this.change((items) =>
+      items
+        .map((item) => ({ ...item, quantity: item.quantity - (quantities.get(item.sku) ?? 0) }))
+        .filter((item) => item.quantity > 0),
+    );
+  }
+
+  putBack(ordered: readonly CartItem[]): boolean {
+    const quantities = new Map(ordered.map((item) => [item.sku, item.quantity]));
+
+    this.change((items) => {
+      const present = new Set(items.map((item) => item.sku));
+
+      return [
+        ...items.map((item) => ({ ...item, quantity: Math.max(item.quantity, quantities.get(item.sku) ?? 0) })),
+        ...ordered.filter((item) => !present.has(item.sku)).map(({ sku, quantity, price }) => ({ sku, quantity, price })),
+      ].slice(0, MAX_ITEMS);
+    });
+
+    return ordered.every((item) => this.quantity(item.sku) > 0);
   }
 
   clear(): void {

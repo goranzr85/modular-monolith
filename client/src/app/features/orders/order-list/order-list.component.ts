@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap, tap } from 'rxjs';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
@@ -10,7 +11,7 @@ import { OrdersService } from '../data/orders.service';
 
 @Component({
   selector: 'app-order-list',
-  imports: [CurrencyPipe, DatePipe, BannerComponent, PaginationComponent],
+  imports: [CurrencyPipe, DatePipe, RouterLink, BannerComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="text-lg font-semibold text-text">Orders</h1>
@@ -44,7 +45,9 @@ import { OrdersService } from '../data/orders.service';
           <tbody>
             @for (order of result.items; track order.id) {
               <tr class="border-b border-border last:border-0">
-                <td class="px-4 py-3 font-mono">{{ order.number }}</td>
+                <td class="px-4 py-3 font-mono">
+                  <a [routerLink]="['/console/orders', order.id]" class="font-medium text-accent hover:text-accent-hover">{{ order.number }}</a>
+                </td>
                 <td class="px-4 py-3 text-text-muted">{{ order.placedAt | date: 'medium' }}</td>
                 <td class="px-4 py-3">{{ order.recipient }}</td>
                 <td class="px-4 py-3">{{ labels[order.state] }}</td>

@@ -84,6 +84,22 @@ describe('CartService', () => {
     ]);
   });
 
+  it('puts ordered items back up to their quantities, and says when they do not fit', () => {
+    const cart = openCart();
+    cart.add('A', 6);
+    expect(cart.putBack([{ sku: 'A', quantity: 3, price: 5 }, { sku: 'B', quantity: 2, price: 1 }])).toBe(true);
+    expect(cart.items()).toEqual([
+      { sku: 'A', quantity: 3, price: 6 },
+      { sku: 'B', quantity: 2, price: 1 },
+    ]);
+
+    for (let i = 0; i < MAX_ITEMS; i++) {
+      cart.add(`P-${i}`, 1);
+    }
+    expect(cart.putBack([{ sku: 'C', quantity: 1, price: 1 }])).toBe(false);
+    expect(cart.items().length).toBe(MAX_ITEMS);
+  });
+
   it('remembers the prices last seen without touching quantities', () => {
     const cart = openCart();
     cart.add('A', 5);

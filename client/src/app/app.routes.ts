@@ -25,6 +25,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/storefront/checkout-page/checkout-page.component').then((m) => m.CheckoutPageComponent),
       },
+      {
+        path: 'orders',
+        canActivate: [authGuard],
+        data: { permission: PERMISSIONS.order.own },
+        loadComponent: () => import('./features/storefront/my-orders/my-orders.component').then((m) => m.MyOrdersComponent),
+      },
+      {
+        path: 'orders/:id',
+        canActivate: [authGuard],
+        data: { permission: PERMISSIONS.order.own },
+        loadComponent: () => import('./features/storefront/order-page/order-page.component').then((m) => m.OrderPageComponent),
+      },
     ],
   },
   {

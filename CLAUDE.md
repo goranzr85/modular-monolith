@@ -146,6 +146,10 @@ slice 7 or `OrderShipped` before slice 8.
 expires unpaid orders 30 minutes after their stock was reserved, and reports orders that stay in `Placed` for more than
 5 minutes (`orders.stuck_in_placed`). An outdated answer from Warehouse is ignored; one about an unknown order throws.
 
+In the client, `PendingOrderService` holds the order id from checkout until the outcome is known, and only `settle` takes
+ordered quantities out of the cart, once the stock was reserved. Read a shopper's order through `MyOrdersService.get`,
+which calls it.
+
 ### Reservations
 
 `ReserveStock` reserves a whole order or nothing. One transaction writes to two kinds of streams: the order's own
