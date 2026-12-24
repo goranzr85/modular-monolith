@@ -34,15 +34,13 @@ internal sealed class ProductStreamStore : IProductStreamStore
 
     public async Task<ErrorOr<ProductWriteContext>> LoadForWritingAsync(IDocumentSession session, string sku, CancellationToken cancellationToken)
     {
-        Product? product = await session.LoadAsync<Product>(sku, cancellationToken);
+        IEventStream<Product> stream = await session.Events.FetchForWriting<Product>(sku, cancellationToken);
 
-        ErrorOr<Product> validation = Validate(product, sku);
+        ErrorOr<Product> validation = Validate(stream.Aggregate, sku);
         if (validation.IsError)
         {
             return validation.Errors;
         }
-
-        IEventStream<Product> stream = await session.Events.FetchForWriting<Product>(sku, cancellationToken);
 
         return new ProductWriteContext(validation.Value, stream);
     }

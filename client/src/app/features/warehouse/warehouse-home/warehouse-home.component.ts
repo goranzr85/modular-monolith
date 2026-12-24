@@ -12,10 +12,7 @@ import { WarehouseService } from '../data/warehouse.service';
   imports: [RouterLink, BannerComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-center justify-between">
-      <h1 class="text-lg font-semibold text-text">Warehouse</h1>
-      <a routerLink="ship" class="text-sm font-medium text-accent hover:text-accent-hover">Ship stock</a>
-    </div>
+    <h1 class="text-lg font-semibold text-text">Warehouse</h1>
 
     @if (errorMessage(); as msg) {
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>

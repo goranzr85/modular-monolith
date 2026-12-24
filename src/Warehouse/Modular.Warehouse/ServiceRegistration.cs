@@ -5,7 +5,6 @@ using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common.Messaging;
@@ -15,7 +14,8 @@ using Modular.Warehouse.UseCases.Products.Adjusted.Increased;
 using Modular.Warehouse.UseCases.Products.Changed;
 using Modular.Warehouse.UseCases.Products.Models;
 using Modular.Warehouse.UseCases.Products.Receiving;
-using Modular.Warehouse.UseCases.Products.Shipping;
+using Modular.Warehouse.UseCases.Reservations.Release;
+using Modular.Warehouse.UseCases.Reservations.Reserve;
 using Modular.Warehouse.UseCases.Stock.Availability;
 using Modular.Warehouse.UseCases.Stock.Get;
 using Modular.Warehouse.UseCases.Stock.List;
@@ -32,20 +32,8 @@ public static class ServiceRegistration
         services.AddScoped<GetStockQueryHandler>();
         services.AddScoped<GetAvailabilityQueryHandler>();
         services.AddScoped<ProductReceivingCommandHandler>();
-        services.AddScoped<ProductShippingCommandHandler>();
         services.AddScoped<ManualProductStockIncreaseCommandHandler>();
         services.AddScoped<ManualProductStockDecreaseCommandHandler>();
-
-        string? connectionString = configuration.GetConnectionString("eshop");
-
-        services.AddDbContext<OrderDbContext>((sp, options) =>
-        {
-            options.UseNpgsql(connectionString, o =>
-            {
-                o.MigrationsHistoryTable("__EFMigrationsHistory", OrderDbContext.Schema);
-                o.MigrationsAssembly(typeof(OrderDbContext).Assembly.FullName);
-            });
-        });
 
         services.AddScoped<IntegrationEventPublisher>();
         services.AddScoped<IProductStreamStore, ProductStreamStore>();
@@ -56,11 +44,15 @@ public static class ServiceRegistration
     public static void AddWarehouseConsumers(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ProductChangedNotificationHandler>();
+        services.AddScoped<ReserveStockHandler>();
+        services.AddScoped<ReleaseStockHandler>();
         services.AddHostedService<RabbitMqConsumerHostedService<ProductChangedNotificationHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<ReserveStockHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<ReleaseStockHandler>>();
 
         string? connectionString = configuration.GetConnectionString("eshop");
 
-        services.AddMarten(sp =>
+        services.AddMartenStore<IWarehouseStore>(sp =>
         {
             var opts = new StoreOptions();
             opts.Connection(connectionString!);
@@ -78,6 +70,7 @@ public static class ServiceRegistration
                 projectionOpts.Name = "IntegrationEvents";
             });
 
+            opts.RegisterDocumentType<UnpublishedEvent>();
             opts.Projections.Snapshot<Product>(SnapshotLifecycle.Inline);
 
             return opts;

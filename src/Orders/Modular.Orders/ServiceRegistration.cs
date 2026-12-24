@@ -1,42 +1,37 @@
-﻿using Microsoft.EntityFrameworkCore;
+using FluentValidation;
+using JasperFx;
+using JasperFx.Events;
+using JasperFx.Events.Daemon;
+using JasperFx.Events.Projections;
+using Marten;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common.Messaging;
+using Modular.Orders.UseCases.Common;
 using Modular.Orders.UseCases.Orders.Cancel;
-using Modular.Orders.UseCases.Orders.Change.AddProducts;
-using Modular.Orders.UseCases.Orders.Change.ChangeProductQuantity.Decrease;
-using Modular.Orders.UseCases.Orders.Change.ChangeProductQuantity.Increase;
-using Modular.Orders.UseCases.Orders.Change.RemoveProducts;
-using Modular.Orders.UseCases.Orders.Create;
-using Modular.Orders.UseCases.Orders.Submitted;
+using Modular.Orders.UseCases.Orders.Get;
+using Modular.Orders.UseCases.Orders.List;
+using Modular.Orders.UseCases.Orders.Models;
+using Modular.Orders.UseCases.Orders.Place;
+using Modular.Orders.UseCases.Orders.StockRejected;
+using Modular.Orders.UseCases.Orders.StockReserved;
 using Modular.Orders.UseCases.Products.Changed;
-using Modular.Orders.UseCases.Products.Received;
+using Weasel.Core;
 
 namespace Modular.Orders;
 
 public static class ServiceRegistration
 {
+    public const string Schema = "Orders";
+
     public static IServiceCollection RegisterOrderModule(this IServiceCollection services, IConfiguration configuration)
     {
-        string? connectionString = configuration.GetConnectionString("eshop");
+        services.AddValidatorsFromAssembly(typeof(ServiceRegistration).Assembly, includeInternalTypes: true);
 
-        services.AddDbContext<OrderDbContext>((sp, options) =>
-        {
-            options.UseNpgsql(connectionString, o =>
-            {
-                // Specify the schema and table name for the migration history
-                o.MigrationsHistoryTable("__EFMigrationsHistory", OrderDbContext.Schema);
-                o.MigrationsAssembly(typeof(OrderDbContext).Assembly.FullName);
-            });
-        });
-
-        services.AddScoped<CreateOrderCommandHandler>();
-        services.AddScoped<OrderSubmitCommandHandler>();
+        services.AddScoped<PlaceOrderCommandHandler>();
         services.AddScoped<CancelOrderCommandHandler>();
-        services.AddScoped<AddProductCommandHandler>();
-        services.AddScoped<RemoveProductCommandHandler>();
-        services.AddScoped<IncreaseProductQuantityCommandHandler>();
-        services.AddScoped<DecreaseProductQuantityCommandHandler>();
+        services.AddScoped<GetOrderQueryHandler>();
+        services.AddScoped<ListOrdersQueryHandler>();
 
         return services;
     }
@@ -44,20 +39,40 @@ public static class ServiceRegistration
     public static IServiceCollection AddOrderConsumers(this IServiceCollection services)
     {
         services.AddScoped<ProductChangedEventHandler>();
-        services.AddScoped<ProductReceivedEventHandler>();
-        services.AddScoped<OrderCreatedEventHandler>();
-        services.AddScoped<OrderCanceledEventHandler>();
-        services.AddScoped<OrderItemAddedEventHandler>();
-        services.AddScoped<OrderItemRemovedEventHandler>();
-        services.AddScoped<OrderSubmittedOrchestration>();
+        services.AddScoped<StockReservedHandler>();
+        services.AddScoped<StockReservationRejectedHandler>();
 
         services.AddHostedService<RabbitMqConsumerHostedService<ProductChangedEventHandler>>();
-        services.AddHostedService<RabbitMqConsumerHostedService<ProductReceivedEventHandler>>();
-        services.AddHostedService<RabbitMqConsumerHostedService<OrderCreatedEventHandler>>();
-        services.AddHostedService<RabbitMqConsumerHostedService<OrderCanceledEventHandler>>();
-        services.AddHostedService<RabbitMqConsumerHostedService<OrderItemAddedEventHandler>>();
-        services.AddHostedService<RabbitMqConsumerHostedService<OrderItemRemovedEventHandler>>();
-        services.AddHostedService<RabbitMqConsumerHostedService<OrderSubmittedOrchestration>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<StockReservedHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<StockReservationRejectedHandler>>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddOrderStore(this IServiceCollection services, IConfiguration configuration)
+    {
+        string connectionString = configuration.GetConnectionString("eshop")!;
+
+        services.AddMartenStore<IOrderStore>(sp =>
+        {
+            StoreOptions options = new();
+            options.Connection(connectionString);
+            options.AutoCreateSchemaObjects = AutoCreate.All;
+            options.UseSystemTextJsonForSerialization(EnumStorage.AsString);
+            options.DatabaseSchemaName = Schema;
+            options.Events.DatabaseSchemaName = Schema;
+            options.Events.StreamIdentity = StreamIdentity.AsGuid;
+            options.Events.MetadataConfig.CorrelationIdEnabled = true;
+
+            options.RegisterDocumentType<UnpublishedEvent>();
+            options.Schema.For<Product>().UseOptimisticConcurrency(true);
+            options.Schema.For<OrderView>().Index(order => order.CustomerId).Index(order => order.State);
+            options.Projections.Snapshot<OrderView>(SnapshotLifecycle.Inline);
+            options.Projections.Subscribe(new IntegrationEventPublisher(sp), subscription => subscription.Name = "IntegrationEvents");
+
+            return options;
+        })
+        .AddAsyncDaemon(DaemonMode.HotCold);
 
         return services;
     }

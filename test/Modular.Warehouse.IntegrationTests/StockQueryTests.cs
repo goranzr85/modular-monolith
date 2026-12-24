@@ -24,7 +24,7 @@ public sealed class StockQueryTests
     public async Task Availability_LabelsEachSkuAndAnUnknownOneIsOutOfStock()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         string plenty = await SeedAsync(store, 6);
         string few = await SeedAsync(store, 5);
         string none = await SeedAsync(store, 0);
@@ -63,7 +63,7 @@ public sealed class StockQueryTests
     public async Task List_SearchesNameAndSkuIgnoringCaseAndTreatsWildcardsAsText()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         string marker = WarehouseTestHelpers.NewSku()[..8];
         await WarehouseTestHelpers.SeedProductAsync(store, $"{marker}-1", $"{marker} 100% wool", 4);
         await WarehouseTestHelpers.SeedProductAsync(store, $"{marker}-2", $"{marker} 100 percent");
@@ -84,7 +84,7 @@ public sealed class StockQueryTests
     public async Task ProductChanged_UpdatesTheCopyAndAnOlderVersionChangesNothing()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         string sku = await SeedAsync(store, 3);
 
         await app.Publisher.PublishAsync(new ProductChangedIntegrationEvent(sku, "New name", "Description.", 15m, 2));
@@ -102,7 +102,7 @@ public sealed class StockQueryTests
         Assert.Equal(4, (await session.Events.FetchStreamAsync(sku)).Count);
     }
 
-    private static async Task<string> SeedAsync(IDocumentStore store, uint quantity)
+    private static async Task<string> SeedAsync(IWarehouseStore store, uint quantity)
     {
         string sku = WarehouseTestHelpers.NewSku();
         await WarehouseTestHelpers.SeedProductAsync(store, sku, initialQuantity: quantity);

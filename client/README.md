@@ -91,9 +91,8 @@ Placing the order comes with slice 6.
 
 ## Notable constraints inherited from the backend
 
-- **No read endpoints for orders.** The Orders screens keep in-memory
-  "workspace" state for orders created this session
-  (`features/orders/data/orders-workspace.store.ts`).
+- **Orders are read only in the console for now.** The list shows every order,
+  newest first; canceling and the order page come with the storefront part of slice 6.
 - **Customers are read only in the console.** Only shoppers change their details.
 - **Validation errors are single-message.** Every form shows the server's one
   `detail` string in a banner, on top of client-side field validation.

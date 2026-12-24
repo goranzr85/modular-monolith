@@ -26,13 +26,13 @@ internal sealed record ManualProductStockDecreaseCommand(string Sku, uint Quanti
 
 internal sealed class ManualProductStockDecreaseCommandHandler
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
     private readonly IProductStreamStore _productStreamStore;
     private readonly TimeProvider _dateTimeProvider;
     private readonly ILogger<ManualProductStockDecreaseCommandHandler> _logger;
     private readonly IValidator<ManualProductStockDecreaseCommand> _validator;
 
-    public ManualProductStockDecreaseCommandHandler(IDocumentStore documentStore, IProductStreamStore productStreamStore, ILogger<ManualProductStockDecreaseCommandHandler> logger,
+    public ManualProductStockDecreaseCommandHandler(IWarehouseStore documentStore, IProductStreamStore productStreamStore, ILogger<ManualProductStockDecreaseCommandHandler> logger,
         TimeProvider dateTimeProvider, IValidator<ManualProductStockDecreaseCommand> validator)
     {
         _documentStore = documentStore;
@@ -62,7 +62,7 @@ internal sealed class ManualProductStockDecreaseCommandHandler
 
         (Product product, IEventStream<Product> stream) = writeContextResult.Value;
 
-        ErrorOr<Unit> decreaseResult = product.DecreaseQuantity(request.Quantity);
+        ErrorOr<Unit> decreaseResult = product.CanDecrease(request.Quantity);
         if (decreaseResult.IsError)
         {
             _logger.LogWarning("Product with SKU: {Sku} does not have enough quantity ({CurrentQuantity}) to decrease by {Quantity}.", request.Sku, product.Quantity, request.Quantity);

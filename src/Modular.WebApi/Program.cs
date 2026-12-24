@@ -12,6 +12,7 @@ using Modular.Customers.Infrastructure;
 using Modular.Notifications;
 using Modular.Notifications.Infrastructure;
 using Modular.Orders;
+using Modular.Orders.Infrastructure;
 using Modular.Payments;
 using Modular.Warehouse;
 using Modular.Warehouse.Seeding;
@@ -56,7 +57,9 @@ builder.Services
     .RegisterNotificationsModule(builder.Configuration)
     .RegisterNotificationsBackgroundJobs(jobInterval);
 
-builder.Services.RegisterOrderModule(builder.Configuration);
+builder.Services
+    .RegisterOrderModule(builder.Configuration)
+    .RegisterOrdersBackgroundJobs();
 
 builder.Services.AddWarehouse(builder.Configuration);
 
@@ -86,10 +89,9 @@ builder.Services.AddSingleton<IIntegrationEventPublisher, RabbitMqIntegrationEve
 
 builder.Services.AddOrderConsumers();
 builder.Services.AddNotificationConsumers();
-builder.Services
-    .RegisterPaymentsModule(builder.Configuration)
-    .AddPaymentsConsumers();
+builder.Services.RegisterPaymentsModule(builder.Configuration);
 builder.Services.AddWarehouseConsumers(builder.Configuration);
+builder.Services.AddOrderStore(builder.Configuration);
 
 builder.Services.AddTransient<IClaimsTransformation, KeycloakRolesClaimsTransformation>();
 
@@ -101,10 +103,10 @@ using (IServiceScope scope = app.Services.CreateScope())
 {
     var sp = scope.ServiceProvider;
     await sp.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
-    await sp.GetRequiredService<Modular.Orders.OrderDbContext>().Database.MigrateAsync();
-    await sp.GetRequiredService<Modular.Warehouse.OrderDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<CustomerDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<IWarehouseStore>().Storage.ApplyAllConfiguredChangesToDatabaseAsync();
+    await sp.GetRequiredService<IOrderStore>().Storage.ApplyAllConfiguredChangesToDatabaseAsync();
 }
 
 if (seedEnabled)

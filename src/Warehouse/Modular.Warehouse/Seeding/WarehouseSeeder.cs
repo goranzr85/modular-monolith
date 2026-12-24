@@ -17,7 +17,7 @@ public static class WarehouseSeeder
 
     public static async Task SeedWarehouseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
-        IDocumentStore store = services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = services.GetRequiredService<IWarehouseStore>();
         TimeProvider timeProvider = services.GetRequiredService<TimeProvider>();
 
         await using IDocumentSession session = store.LightweightSession();

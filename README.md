@@ -22,12 +22,12 @@ flowchart LR
 ## Key Architectural Highlights
 
 * **Outbox pattern:** domain state and events are saved in the same database transaction, then published to RabbitMQ by a background job, in order and with publisher confirms. Every message has a stable id, a failed consumer retries with pauses before the message is dead-lettered, and an unavailable broker loses nothing.
-* **Event sourcing:** the Warehouse module stores stock changes as an event stream with **Marten** and publishes them from a Marten subscription.
+* **Event sourcing:** the Orders and Warehouse modules store orders, stock changes and reservations as event streams with **Marten**, each in its own store, and publish them from a Marten subscription.
 * **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels and a cart, no sign-in; registration and the address step of checkout) and the operator console under `/console`.
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
-* **Payments:** the Payments module charges through **Stripe** test payment methods.
+* **Payments:** the Payments module holds a **Stripe** client that nothing uses yet. Until paying is added (slice 7), an order that is not canceled expires after 30 minutes.
 * **Observability:** **OpenTelemetry** tracing and metrics, with trace context propagated across the outbox and message broker.
 * **Local orchestration:** **.NET Aspire** starts the API, client, PostgreSQL, RabbitMQ and Keycloak together.
 
@@ -53,15 +53,11 @@ flowchart LR
    ```bash
    npm install --prefix client
    ```
-3. **Set a Stripe test secret key** (needed only to process payments):
-   ```bash
-   dotnet user-secrets set "Stripe:SecretKey" "<your Stripe test key>" --project src/Modular.WebApi
-   ```
-4. **Run everything with .NET Aspire:**
+3. **Run everything with .NET Aspire:**
    ```bash
    dotnet run --project src/modular-monolith.AppHost
    ```
-The client runs on port 4200. Database migrations are applied when the API starts.
+The client runs on port 4200. Database migrations and the Marten schemas are applied when the API starts.
 
 The client and the API use HTTPS, so trust the .NET development certificate once: `dotnet dev-certs https --trust`.
 
@@ -80,7 +76,7 @@ Browsing the storefront and filling the cart need no account. A new shopper regi
 
 In development the API fills an empty Catalog with 24 products and images, and an empty Warehouse with stock for them. `Seed:Enabled` turns this on or off, and the API refuses to start with it in Production.
 
-**After pulling the storefront (slice 4), clear the local Postgres volume once.** Old SKUs can break the new SKU rule, and sample data is only written to empty modules. Stop the AppHost, remove the Postgres container, then run `docker volume ls` and `docker volume rm <the postgres-db-data volume of this project>`.
+**After pulling the new Orders module (slice 6), clear the local Postgres and RabbitMQ volumes once.** Old stock events and the queues of deleted consumers do not fit the new code, and sample data is only written to empty modules. Stop the AppHost, remove the Postgres and RabbitMQ containers, then run `docker volume ls` and `docker volume rm` for the two data volumes of this project.
 
 Customers saved before registration existed belong to no account, so a migration deletes them, with their copies in Notifications, when the API starts.
 

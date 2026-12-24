@@ -23,13 +23,13 @@ internal sealed record ManualProductStockIncreaseCommand(string Sku, uint Quanti
 
 internal sealed class ManualProductStockIncreaseCommandHandler
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
     private readonly IProductStreamStore _productStreamStore;
     private readonly TimeProvider _dateTimeProvider;
     private readonly ILogger<ManualProductStockIncreaseCommandHandler> _logger;
     private readonly IValidator<ManualProductStockIncreaseCommand> _validator;
 
-    public ManualProductStockIncreaseCommandHandler(IDocumentStore documentStore, IProductStreamStore productStreamStore, ILogger<ManualProductStockIncreaseCommandHandler> logger,
+    public ManualProductStockIncreaseCommandHandler(IWarehouseStore documentStore, IProductStreamStore productStreamStore, ILogger<ManualProductStockIncreaseCommandHandler> logger,
         TimeProvider dateTimeProvider, IValidator<ManualProductStockIncreaseCommand> validator)
     {
         _documentStore = documentStore;

@@ -22,7 +22,7 @@ public sealed class ProductReceivingCommandTests
     public async Task Handle_WithExistingProduct_IncreasesQuantity()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ProductReceivingCommandHandler handler = app.Services.GetRequiredService<ProductReceivingCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();
@@ -55,7 +55,7 @@ public sealed class ProductReceivingCommandTests
     public async Task Handle_WithDelistedProduct_ReturnsProductDelisted()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ProductReceivingCommandHandler handler = app.Services.GetRequiredService<ProductReceivingCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();

@@ -13,11 +13,13 @@
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="Testcontainers.PostgreSql" />
+		<PackageReference Include="Testcontainers.RabbitMq" />
 		<PackageReference Include="Microsoft.Extensions.Configuration" />
 		<PackageReference Include="Microsoft.Extensions.Logging" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\src\Orders\Modular.Orders.Infrastructure\Modular.Orders.Infrastructure.csproj" />
 		<ProjectReference Include="..\..\src\Orders\Modular.Orders\Modular.Orders.csproj" />
 	</ItemGroup>
 

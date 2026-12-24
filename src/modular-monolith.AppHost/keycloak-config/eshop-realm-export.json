@@ -117,9 +117,7 @@
               "order:cancel",
               "payment:view",
               "warehouse:view",
-              "warehouse:update",
-              "order:create",
-              "order:update"
+              "warehouse:update"
             ]
           }
         },
@@ -415,18 +413,6 @@
         },
         {
           "name": "warehouse:update",
-          "composite": false,
-          "clientRole": true,
-          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
-        },
-        {
-          "name": "order:create",
-          "composite": false,
-          "clientRole": true,
-          "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"
-        },
-        {
-          "name": "order:update",
           "composite": false,
           "clientRole": true,
           "containerId": "045608af-4cd4-43da-9ba3-bd307a8b19a2"

@@ -1,210 +1,67 @@
-﻿using ErrorOr;
-using Modular.Common;
+using ErrorOr;
 using Modular.Orders.Errors;
-using Modular.Orders.UseCases.Orders.Cancel;
-using Modular.Orders.UseCases.Orders.Change.AddProducts;
-using Modular.Orders.UseCases.Orders.Change.ChangeProductQuantity.Decrease;
-using Modular.Orders.UseCases.Orders.Change.ChangeProductQuantity.Increase;
-using Modular.Orders.UseCases.Orders.Change.RemoveProducts;
-using Modular.Orders.UseCases.Orders.Create;
-using Modular.Orders.UseCases.Orders.Submitted;
+using Modular.Orders.IntegrationEvents;
 
 namespace Modular.Orders.UseCases.Orders.Models;
 
-public sealed class Order : AggregateRoot
+public sealed class Order
 {
-    public Guid Id { get; private set; }
-    public DateTimeOffset OrderDate { get; private set; }
-    public Guid CustomerId { get; private set; }
-    public Price TotalAmount { get; private set; }
-    public List<OrderItem> Items { get; private set; }
-    public OrderStatus Status { get; internal set; }
+    public static readonly TimeSpan TimeToPay = TimeSpan.FromMinutes(30);
 
-    public DateTimeOffset? CanceledDate { get; internal set; }
-    public DateTimeOffset? SubmittedDate { get; internal set; }
-    public DateTimeOffset? ShippedDate { get; internal set; }
+    public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
+    public OrderState State { get; set; }
+    public OrderItem[] Items { get; set; } = [];
+    public decimal Total { get; set; }
+    public DateTimeOffset? PaymentDeadline { get; set; }
+    public bool WasPaid { get; set; }
 
-    private Order()
+    public ErrorOr<OrderStockReserved> ReserveStock(DateTimeOffset now) => State is OrderState.Placed
+        ? new OrderStockReserved(Id, now + TimeToPay, now)
+        : OrderErrors.NotAllowed(Id, State);
+
+    public ErrorOr<OrderPaid> Pay(Guid paymentId, DateTimeOffset now) => State is OrderState.AwaitingPayment
+        ? new OrderPaid(Id, paymentId, now)
+        : OrderErrors.NotAllowed(Id, State);
+
+    public ErrorOr<OrderShipped> Ship(string shippedBy, DateTimeOffset now) => State is OrderState.Paid
+        ? new OrderShipped(Id, shippedBy, now)
+        : OrderErrors.NotAllowed(Id, State);
+
+    public ErrorOr<OrderCanceled> Cancel(CancellationReason reason, string[] missingSkus, DateTimeOffset now)
     {
-        Items = new List<OrderItem>();
-    }
-
-    internal static ErrorOr<Order> Create(Guid orderId, DateTimeOffset orderDate, Guid customerId, List<OrderItem> items)
-    {
-        if (orderId == Guid.Empty)
+        bool isAllowed = reason switch
         {
-            return OrderErrors.InvalidOrderId();
-        }
-
-        if (orderDate == DateTimeOffset.MinValue)
-        {
-            return OrderErrors.InvalidOrderDate();
-        }
-
-        if (customerId == Guid.Empty)
-        {
-            return OrderErrors.InvalidCustomerId();
-        }
-
-        if (items is null || items.Count == 0)
-        {
-            return OrderErrors.EmptyItems();
-        }
-
-        Order order = new Order
-        {
-            Id = orderId,
-            OrderDate = orderDate,
-            CustomerId = customerId,
-            TotalAmount = Price.Create(items.Sum(x => x.Price)).Value,
-            Items = items,
-            Status = OrderStatus.Pending
+            CancellationReason.OutOfStock => State is OrderState.Placed,
+            CancellationReason.PaymentExpired => State is OrderState.AwaitingPayment && PaymentDeadline <= now,
+            _ => State is OrderState.Placed or OrderState.AwaitingPayment or OrderState.Paid
         };
 
-        order.RaiseEvent(new OrderCreatedEvent(orderId, items));
-
-        return order;
+        return isAllowed ? new OrderCanceled(Id, reason, missingSkus, now) : OrderErrors.NotAllowed(Id, State);
     }
 
-    internal void AddItem(int productId, uint quantity, Price price)
+    public void Apply(OrderPlaced placed)
     {
-        OrderItem? existingOrderItem = Items.FirstOrDefault(i => i.ProductId == productId);
-
-        if (existingOrderItem is null)
-        {
-            OrderItem item = new OrderItem
-            {
-                OrderId = Id,
-                ProductId = productId,
-                Quantity = quantity,
-                Price = price
-            };
-
-            Items.Add(item);
-            RaiseEvent(new OrderItemAddedEvent(item.ProductId, item.Quantity));
-
-            return;
-        }
-
-        existingOrderItem.IncreaseQuantity(quantity - existingOrderItem.Quantity);
-        RaiseEvent(new IncreasedProductQuantityInOrderEvent(Id, existingOrderItem.ProductId, existingOrderItem.Quantity));
+        Id = placed.OrderId;
+        CustomerId = placed.CustomerId;
+        Items = placed.Items;
+        Total = placed.Total;
+        State = OrderState.Placed;
     }
 
-    internal ErrorOr<Unit> IncreaseQuantity(int productId, uint quantity)
+    public void Apply(OrderStockReserved reserved)
     {
-        OrderItem? existingOrderItem = Items.FirstOrDefault(i => i.ProductId == productId);
-
-        if (existingOrderItem is null)
-        {
-            return OrderErrors.ProductIsNotPlaced(Id, productId);
-        }
-
-        existingOrderItem.IncreaseQuantity(quantity + existingOrderItem.Quantity);
-        RaiseEvent(new IncreasedProductQuantityInOrderEvent(Id, existingOrderItem.ProductId, existingOrderItem.Quantity));
-
-        return Unit.Value;
+        PaymentDeadline = reserved.PaymentDeadline;
+        State = OrderState.AwaitingPayment;
     }
 
-    internal ErrorOr<Unit> DecreaseQuantity(int productId, uint quantity)
+    public void Apply(OrderPaid paid)
     {
-        OrderItem? existingOrderItem = Items.FirstOrDefault(i => i.ProductId == productId);
-
-        if (existingOrderItem is null)
-        {
-            return OrderErrors.ProductIsNotPlaced(Id, productId);
-        }
-
-        if (existingOrderItem.Quantity < quantity)
-        {
-            return OrderErrors.ProductQuantityIsNotEnoughForDecrease(Id, productId, quantity);
-        }
-
-        existingOrderItem.DecreaseQuantity(existingOrderItem.Quantity - quantity);
-        RaiseEvent(new DecreasedProductQuantityInOrderEvent(Id, existingOrderItem.ProductId, existingOrderItem.Quantity));
-
-        return Unit.Value;
+        WasPaid = true;
+        State = OrderState.Paid;
     }
 
-    internal ErrorOr<Unit> RemoveItem(int productId)
-    {
-        OrderItem? existingOrderItem = Items.FirstOrDefault(i => i.ProductId == productId);
+    public void Apply(OrderShipped shipped) => State = OrderState.Shipped;
 
-        if (existingOrderItem is null)
-        {
-            return OrderErrors.ProductIsNotPlaced(Id, productId);
-        }
-
-        Items.Remove(existingOrderItem);
-
-        RaiseEvent(new OrderItemRemovedEvent(productId, existingOrderItem.Quantity));
-
-        return Unit.Value;
-    }
-
-    internal ErrorOr<Unit> Cancel()
-    {
-        ErrorOr<Unit> result = ChangeStatus(OrderStatus.Canceled);
-
-        if (result.IsError)
-        {
-            return result.FirstError;
-        }
-
-        CanceledDate = DateTimeOffset.UtcNow;
-
-        RaiseEvent(new OrderCanceledEvent(Id));
-
-        return Unit.Value;
-    }
-    
-    internal ErrorOr<Unit> Submit()
-    {
-        ErrorOr<Unit> result = ChangeStatus(OrderStatus.Submitted);
-
-        if (result.IsError)
-        {
-            return result.FirstError;
-        }
-
-        SubmittedDate = DateTimeOffset.UtcNow;
-        RaiseEvent(new OrderSubmittedEvent(Id, CustomerId, TotalAmount));
-
-        return Unit.Value;
-    }
-
-    internal ErrorOr<Unit> MarkItemAsShipped(string productSku)
-    {
-        OrderItem? orderItem = Items.FirstOrDefault(x => x.Product.SKU.Equals(productSku, StringComparison.Ordinal));
-
-        if(orderItem is null)
-        {
-            return OrderErrors.ProductIsNotPlaced(Id, productSku);
-        }
-
-        if (orderItem.ShippedStatus.IsShipped)
-        {
-            return OrderErrors.ProductAlreadyShipped(Id, productSku);
-        }
-
-        orderItem.MarkAsShipped();
-
-        if (Items.All(i => i.ShippedStatus.IsShipped))
-        {
-            ChangeStatus(OrderStatus.Shipped);
-            ShippedDate = DateTimeOffset.UtcNow;
-            RaiseEvent(new OrderShippedEvent(Id, CustomerId, TotalAmount));
-        }
-
-        return Unit.Value;
-    }
-
-    private ErrorOr<Unit> ChangeStatus(OrderStatus orderStatus)
-    {
-        if (orderStatus is null)
-        {
-            throw new ArgumentNullException(nameof(orderStatus), "Order status cannot be null.");
-        }
-
-        return Status.ChangeStatus(this, orderStatus);
-    }
+    public void Apply(OrderCanceled canceled) => State = OrderState.Canceled;
 }
