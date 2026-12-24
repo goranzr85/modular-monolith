@@ -9,7 +9,7 @@ const OPERATOR_PERMISSIONS = [
   PERMISSIONS.catalog.create,
   PERMISSIONS.catalog.update,
   PERMISSIONS.customer.view,
-  PERMISSIONS.order.create,
+  PERMISSIONS.order.view,
   PERMISSIONS.warehouse.update,
 ];
 

@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Marten;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common.Events;
 using Modular.Orders.IntegrationEvents;
@@ -100,11 +99,10 @@ public sealed class BrowsingTests : IClassFixture<ShopFactory>
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         await EventuallyAsync(async services =>
         {
-            var copy = await services.GetRequiredService<Modular.Orders.OrderDbContext>()
-                .Database.SqlQuery<string>($"""SELECT "Name" || ' ' || "Price" AS "Value" FROM "Orders"."Products" WHERE "SKU" = 'MAT-01'""")
-                .AsAsyncEnumerable().ToListAsync();
+            await using IQuerySession session = services.GetRequiredService<Modular.Orders.IOrderStore>().QuerySession();
+            var copy = await session.LoadAsync<Modular.Orders.UseCases.Common.Product>("MAT-01");
 
-            return copy.Count == 1 && copy[0].StartsWith("Renamed desk mat 21.5", StringComparison.Ordinal);
+            return copy is { Name: "Renamed desk mat", Price: 21.5m };
         });
         await EventuallyAsync(async services =>
         {

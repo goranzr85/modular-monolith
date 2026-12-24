@@ -25,13 +25,13 @@ const CARDS: HomeCard[] = [
   },
   {
     title: 'Orders',
-    description: 'Place orders and drive them through fulfillment.',
+    description: 'Look up orders and their state.',
     path: '/console/orders',
-    permissions: [PERMISSIONS.order.create, PERMISSIONS.order.update],
+    permissions: [PERMISSIONS.order.view],
   },
   {
     title: 'Warehouse',
-    description: 'Receive, ship, and adjust stock on hand.',
+    description: 'Receive and adjust stock on hand.',
     path: '/console/warehouse',
     permissions: [PERMISSIONS.warehouse.update],
   },

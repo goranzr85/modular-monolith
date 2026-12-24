@@ -7,7 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
 using Modular.Warehouse.IntegrationEvents;
-using Modular.Warehouse.UseCases.Products.Receiving;
+using Modular.Warehouse.UseCases.Reservations.Reserve;
 using RabbitMQ.Client;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -66,7 +66,7 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AStockChange_IsPublished_AndItsTraceLinksToTheRequest()
+    public async Task AReservation_IsPublished_AndItsTraceLinksToTheRequest()
     {
         ConcurrentQueue<Activity> publishes = new();
         using ActivitySource requests = new(nameof(EventSubscriptionTests));
@@ -86,9 +86,10 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
 
         (IChannel channel, string queue) = await BindAsync();
         string sku = WarehouseTestHelpers.NewSku();
-        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IWarehouseStore>(), sku);
+        Guid orderId = Guid.NewGuid();
+        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IWarehouseStore>(), sku, initialQuantity: 10);
 
-        ActivityTraceId requestTrace = await ReceiveStockAsync(requests, sku, 5);
+        ActivityTraceId requestTrace = await ReserveStockAsync(requests, orderId, sku, 5);
         await StartServicesAsync();
 
         BasicGetResult? published = await Eventually.WaitForAsync(() => channel.BasicGetAsync(queue, autoAck: true),
@@ -96,23 +97,23 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
 
         Assert.NotNull(published);
         await using IQuerySession session = _provider.GetRequiredService<IWarehouseStore>().QuerySession();
-        var events = await session.Events.FetchStreamAsync(sku);
+        var events = await session.Events.FetchStreamAsync(orderId.ToString());
         Assert.Equal(events[^1].Id.ToString(), published.BasicProperties.MessageId);
         Assert.Contains(publishes, activity => activity.Links.Any(link => link.Context.TraceId == requestTrace));
     }
 
     [Fact]
-    public async Task AStockChange_MadeWhileTheBrokerIsStopped_IsPublishedAfterItReturns()
+    public async Task AReservation_MadeWhileTheBrokerIsStopped_IsPublishedAfterItReturns()
     {
         (IChannel channel, string queue) = await BindAsync();
         string sku = WarehouseTestHelpers.NewSku();
-        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IWarehouseStore>(), sku);
+        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IWarehouseStore>(), sku, initialQuantity: 10);
         await StartServicesAsync();
 
         await _rabbitContainer.ExecAsync(["rabbitmqctl", "stop_app"]);
 
         using ActivitySource requests = new(nameof(EventSubscriptionTests));
-        await ReceiveStockAsync(requests, sku, 7);
+        await ReserveStockAsync(requests, Guid.NewGuid(), sku, 7);
         await Task.Delay(TimeSpan.FromSeconds(5));
 
         await _rabbitContainer.ExecAsync(["rabbitmqctl", "start_app"]);
@@ -121,7 +122,7 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
             channel.IsOpen ? await channel.BasicGetAsync(queue, autoAck: true) : null, TimeSpan.FromSeconds(60));
 
         Assert.NotNull(published);
-        Assert.Equal(typeof(ProductQuantityIncreasedInWarehouseIntegrationEvent).FullName, published.BasicProperties.Type);
+        Assert.Equal(typeof(StockReservedIntegrationEvent).FullName, published.BasicProperties.Type);
     }
 
     private async Task StartServicesAsync()
@@ -134,15 +135,13 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
         }
     }
 
-    private async Task<ActivityTraceId> ReceiveStockAsync(ActivitySource requests, string sku, uint quantity)
+    private async Task<ActivityTraceId> ReserveStockAsync(ActivitySource requests, Guid orderId, string sku, uint quantity)
     {
         using Activity? request = requests.StartActivity("request");
         await using AsyncServiceScope scope = _provider.CreateAsyncScope();
 
-        var result = await scope.ServiceProvider.GetRequiredService<ProductReceivingCommandHandler>()
-            .Handle(new ProductReceivingCommand(sku, quantity), CancellationToken.None);
-
-        Assert.False(result.IsError);
+        await scope.ServiceProvider.GetRequiredService<ReserveStockHandler>()
+            .ConsumeAsync(ReservationFixture.Request(orderId, (sku, quantity)), CancellationToken.None);
 
         return request?.TraceId ?? default;
     }
@@ -150,7 +149,7 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
     private async Task<(IChannel Channel, string Queue)> BindAsync()
     {
         IChannel channel = await _connection.CreateChannelAsync();
-        string exchange = RabbitMqIntegrationEventNaming.ExchangeFor(typeof(ProductQuantityIncreasedInWarehouseIntegrationEvent));
+        string exchange = RabbitMqIntegrationEventNaming.ExchangeFor(typeof(StockReservedIntegrationEvent));
         string queue = $"subscription-test-{Guid.NewGuid():N}";
 
         await channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true);

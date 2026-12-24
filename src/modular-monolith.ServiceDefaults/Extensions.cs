@@ -59,7 +59,8 @@ public static class Extensions
                     .AddMeter("Marten")
                     // Emitted by Modular.Common.Messaging (RabbitMqTelemetry): publish/consume counters and
                     // consume-duration histogram for the hand-rolled outbox/RabbitMQ pipeline.
-                    .AddMeter("Modular.Common.Messaging");
+                    .AddMeter("Modular.Common.Messaging")
+                    .AddMeter("Modular.Orders");
             })
             .WithTracing(tracing =>
             {

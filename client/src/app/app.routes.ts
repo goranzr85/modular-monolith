@@ -48,7 +48,7 @@ export const routes: Routes = [
       {
         path: 'orders',
         canActivate: [authGuard],
-        data: { permission: [PERMISSIONS.order.create, PERMISSIONS.order.update] },
+        data: { permission: PERMISSIONS.order.view },
         loadChildren: () => import('./features/orders/orders.routes').then((m) => m.ORDERS_ROUTES),
       },
       {

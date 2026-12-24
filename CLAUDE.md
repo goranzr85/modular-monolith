@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 
 A learning/reference project demonstrating a **modular monolith** architecture in .NET 10 with an Angular 22
-client (a public storefront and an operator console): asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Warehouse
-module), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
+client (a public storefront and an operator console): asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Orders and Warehouse
+modules), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
 layer. See `README.md` for the feature list and the roadmap (Serilog does not exist
 yet, so don't assume it does).
 
@@ -37,7 +37,8 @@ some subset of:
   handler, Carter endpoint and, where needed, a FluentValidation validator, colocated in the same file or folder),
   `Authorization/Permissions.cs`, `Errors/`, `Migrations/`, and the module's own `DbContext`.
 - `Modular.<Module>.Infrastructure` — background jobs (Quartz) and the domain→integration event converter
-  for that module. Warehouse and Payments don't have one; Catalog, Customers, Orders and Notifications do.
+  for that module. Warehouse and Payments don't have one; Catalog, Customers and Notifications do. In Orders it
+  holds only the job that checks waiting orders.
 - `Modular.<Module>.IntegrationEvents` — the public contracts (`IIntegrationEvent` records) that other
   modules are allowed to reference. This is the only piece of a module another module may depend on.
 
@@ -62,7 +63,7 @@ Endpoints are Carter modules (`ICarterModule`) mapped in one file per use case, 
    `Modular.Common.ErrorOrExtensions`) — errors map to Problem Details (400/404/409/500 by `ErrorType`).
 2. Command + validator + handler usually live together in one file named after the use case (e.g.
    `ChangeProductCommand.cs` contains the validator, the `internal sealed record` command, and the
-   handler). Handlers talk directly to the module's `DbContext`, call their validator themselves, and are
+   handler). Handlers talk directly to the module's `DbContext` (or Marten store), call their validator themselves, and are
    registered in the module's `ServiceRegistration.cs`; a new handler must be added there.
 3. Endpoints require permission via `RequireAuthorization(policy => policy.RequirePermission(Permissions.X))`,
    where `Permissions` is a per-module static class of `"module:action"` strings.
@@ -80,7 +81,7 @@ ignore versions that are not newer.
 
 ### Domain events → integration events (outbox pattern)
 
-Catalog, Customers and Orders follow an outbox flow (Notifications has an inbox instead:
+Catalog and Customers follow an outbox flow (Notifications has an inbox instead:
 `ProcessInboxMessagesJob`):
 
 1. Aggregate roots derive from `Modular.Common.AggregateRoot` and call `RaiseEvent(IDomainEvent)`.
@@ -91,7 +92,7 @@ Catalog, Customers and Orders follow an outbox flow (Notifications has an inbox 
    via `Register<Module>sBackgroundJobs(interval)`; the interval is the `Jobs:Interval` setting, 2 seconds by
    default) runs `Modular.Common.Messaging.OutboxProcessor`. It takes pending rows in order of time, converts
    each with the module's `DomainToIntegrationEventConverter` (a `switch` mapping each known domain event type
-   to its public integration event — Orders is the exception, see below), publishes it with the row id as the
+   to its public integration event), publishes it with the row id as the
    AMQP `MessageId` and publisher confirms (Polly retry pipeline `Constants.ResiliencePipelineName`), and saves
    after every row. A row that can never be published (unreadable, unmapped or not serializable) is marked
    processed with `Error` set and logged; when publishing fails, the batch stops and the row stays pending.
@@ -107,15 +108,6 @@ Catalog, Customers and Orders follow an outbox flow (Notifications has an inbox 
    only after every hosted service has started. There is no message broker framework (MassTransit)
    in this codebase — RabbitMQ.Client is used directly; see `src/Common/Modular.Common/Messaging/`.
 
-Orders' outbox job is the exception to the converter step: it publishes its raw domain events directly
-(`OrderCreatedEvent`, `OrderItemAddedEvent`, etc.) with no `DomainToIntegrationEventConverter`, because
-several of its own domain-event types are consumed back within the Orders module itself (e.g.
-`OrderCreatedEventHandler`, `OrderItemAddedEventHandler`) rather than exposed as a separate public contract.
-
-**Known gap:** the Orders outbox job is not registered in `Modular.WebApi/Program.cs`, so the host does not
-publish Orders' outbox messages. Its registration method is also misnamed `RegisterCatalogsBackgroundJobs`
-(in `Modular.Orders.Infrastructure`), and its job key is `CatalogProcessOutboxMessagesJob`.
-
 A customer's id is the `sub` of their Keycloak account (ADR 0003), and the email comes from the token, so it is
 not unique. Only `PUT /api/my/profile` writes customers, as a full replace that raises at most one event.
 
@@ -129,30 +121,44 @@ may be both), and add a case to that module's
 `DomainToIntegrationEventConverter` — the outbox job throws `InvalidOperationException` for unmapped event
 types, so a missed case is a runtime failure, not a compile error.
 
-### Warehouse module is the exception
+### Orders and Warehouse use Marten
 
-Warehouse mixes two persistence strategies: it has a conventional EF Core `DbContext` (confusingly also
-named `OrderDbContext`, distinct from `Modular.Orders.OrderDbContext` — check the namespace, not just the
-class name, when working across these two) for the order-shipping side, *and* it uses Marten for event
-sourcing (`AddWarehouseConsumers` configures `AddMartenStore<IWarehouseStore>` with `StreamIdentity.AsString` and a
-`DatabaseSchemaName` of `"Warehouse"`; there is no default store, so inject `IWarehouseStore` and never `IDocumentStore`), publishing through `IntegrationEventPublisher` subscribed to Marten
-projections instead of the outbox/Quartz pattern used elsewhere. The async daemon runs in `HotCold` mode, events store the
-correlation id that links the publish span to the request, the Marten event id is the message id, and the
-subscription retries until the broker accepts. Don't assume Catalog/Orders conventions
-(outbox table, `ProcessOutboxMessagesJob`) apply here.
+Both are event sourced and have no EF Core. Each has its own named store and schema (`IOrderStore`, `Orders`, Guid
+streams; `IWarehouseStore`, `Warehouse`, string streams). There is no default store, so never inject `IDocumentStore`.
+`AddOrderStore` and `AddWarehouseConsumers` configure them, and `Program.cs` applies both schemas at startup, because
+creating them on the first request collides with the daemon and times out.
+
+Each module publishes from an `IntegrationEventPublisher` subscribed to its store instead of the outbox. The async
+daemon runs in `HotCold` mode, events store the correlation id that links the publish span to the request, the Marten
+event id is the message id, and the subscription retries until the broker accepts. A new event must be mapped there or
+listed as unpublished, otherwise it is recorded as failed (`UnpublishedEvent`).
+
+### Orders
+
+One stream per order: `OrderPlaced`, `OrderStockReserved`, `OrderPaid`, `OrderShipped`, `OrderCanceled`. Methods of
+`Order` decide and return an event or an error; only `Apply` changes state. Append through `OrderTransaction`, which
+computes `Order` from the stream and decides again after a collision, so the first recorded change wins and the other
+gets 409. `OrderView` is the inline document for the screens; do not decide on it. Nothing appends `OrderPaid` before
+slice 7 or `OrderShipped` before slice 8.
+
+`POST /api/my/orders` takes the order id from the client: the same id from the same customer returns the existing order
+(200), and changed prices give 409 with `prices` in the Problem Details. `CheckWaitingOrdersJob` runs every minute,
+expires unpaid orders 30 minutes after their stock was reserved, and reports orders that stay in `Placed` for more than
+5 minutes (`orders.stuck_in_placed`). An outdated answer from Warehouse is ignored; one about an unknown order throws.
+
+### Reservations
 
 `ReserveStock` reserves a whole order or nothing. One transaction writes to two kinds of streams: the order's own
 (key = order id; `ReservationMade`, `ReservationRejected` or `ReservationClosed`, which is how repeated and late
 messages are recognized) and each product's (key = SKU; `ProductReserved`, `ProductReservationReleased`), so orders
 competing for the same product collide and `StockTransaction` decides again. `OrderCanceledIntegrationEvent` releases it.
 Decide on `stream.Aggregate` from `FetchForWriting`, not on a document loaded earlier, and never change it before
-appending. Nothing sends these two messages until Orders is replaced.
+appending.
 
 ### Payments
 
-`ProcessPaymentHandler` consumes `ProcessPayment`, charges through `IPaymentGatewayClient` (Stripe in the
-host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedIntegrationEvent` or
-`PaymentFailedIntegrationEvent`. Tests must register a fake gateway so they never call Stripe.
+Nothing uses the module yet: `IPaymentGatewayClient` (Stripe in the host, `Stripe:SecretKey` from user-secrets) waits for
+slice 7, which adds paying. Tests must register a fake gateway so they never call Stripe.
 
 ### Testing
 
@@ -184,5 +190,5 @@ is a GUID (403 otherwise). Handlers get the id from `User.GetCustomerId()`, neve
 All modules share one Postgres database (`eshop`, provisioned by Aspire) but use separate schemas and a
 per-schema `__EFMigrationsHistory` table (set via `MigrationsHistoryTable(..., <Module>DbContext.Schema)`
 in each module's `AddDbContext` call). Migrations for every module's `DbContext` are applied at startup in
-`Modular.WebApi/Program.cs` (`Database.MigrateAsync()` per context) — there's no separate migration step in
-deployment.
+`Modular.WebApi/Program.cs` (`Database.MigrateAsync()` per context, then the two Marten stores) — there's no separate
+migration step in deployment.

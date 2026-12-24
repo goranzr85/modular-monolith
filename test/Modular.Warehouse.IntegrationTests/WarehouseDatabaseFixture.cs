@@ -1,7 +1,6 @@
 using JasperFx;
 using JasperFx.Events;
 using Marten;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -46,14 +45,7 @@ public sealed class WarehouseDatabaseFixture : IAsyncLifetime
     private readonly RabbitMqContainer _rabbitContainer = new RabbitMqBuilder("rabbitmq:4-management-alpine")
         .Build();
 
-    public async Task InitializeAsync()
-    {
-        await Task.WhenAll(_postgresContainer.StartAsync(), _rabbitContainer.StartAsync());
-
-        await using WarehouseTestApp app = await CreateAppAsync();
-        await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<OrderDbContext>().Database.MigrateAsync();
-    }
+    public async Task InitializeAsync() => await Task.WhenAll(_postgresContainer.StartAsync(), _rabbitContainer.StartAsync());
 
     public async Task<WarehouseTestApp> CreateAppAsync()
     {

@@ -4,7 +4,7 @@ using Stripe;
 
 namespace Modular.Payments;
 
-// Demo-only rule: ProcessPayment carries no real card/payment-method (there's no checkout UI collecting
+// Demo-only rule: a charge request carries no real card/payment-method (there's no checkout UI collecting
 // one), so there's nothing for a real provider to react to. To still exercise both outcomes end to end,
 // orders at or above DeclineThreshold are charged with Stripe's documented always-declining test
 // PaymentMethod; everything else uses the always-succeeding one. See docs.stripe.com/testing#cards.

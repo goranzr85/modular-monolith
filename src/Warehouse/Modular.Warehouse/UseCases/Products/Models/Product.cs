@@ -50,11 +50,6 @@ public sealed class Product
         Quantity += productQuantityIncreased.Quantity;
     }
 
-    public void Apply(ProductShipped productShipped)
-    {
-        Quantity -= productShipped.Quantity;
-    }
-    
     public void Apply(DecreasedProductQuantity decreasedProductQuantity)
     {
         Quantity -= decreasedProductQuantity.Quantity;

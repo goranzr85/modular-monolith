@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 /**
  * Route data contract:
  *   { permission: 'catalog:create' }              — single permission required
- *   { permission: ['order:create', 'order:update'] } — any one of these required
+ *   { permission: ['catalog:create', 'catalog:update'] } — any one of these required
  * Omit `permission` entirely for "just needs to be signed in".
  */
 export const authGuard: CanActivateFn = async (route, state) => {

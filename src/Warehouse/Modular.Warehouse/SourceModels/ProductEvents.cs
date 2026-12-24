@@ -6,8 +6,6 @@ public sealed record ProductDetailsChanged(string Sku, string Name, decimal Pric
 
 public sealed record ProductReceived(string Sku, uint Quantity, DateTimeOffset OccuredOnUtc);
 
-public sealed record ProductShipped(string Sku, uint Quantity, DateTimeOffset OccuredOnUtc);
-
 public sealed record IncreasedProductQuantity(string Sku, uint Quantity, string Reason, DateTimeOffset OccuredOnUtc);
 
 public sealed record DecreasedProductQuantity(string Sku, uint Quantity, string Reason, DateTimeOffset OccuredOnUtc);

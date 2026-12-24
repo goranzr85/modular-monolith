@@ -11,8 +11,11 @@ internal static class StockTransaction
 
     public static async Task RunAsync(IWarehouseStore store, Func<IDocumentSession, Task> decide, CancellationToken cancellationToken)
     {
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+
+        while (true)
         {
+            attempt++;
             await using IDocumentSession session = store.LightweightSession();
             session.CorrelationId = Activity.Current?.Id;
 
