@@ -43,4 +43,12 @@ describe('AuthService and the cart', () => {
     expect(keycloak.logout).toHaveBeenCalledOnce();
     expect(TestBed.inject(CartService).count()).toBe(0);
   });
+
+  it('forgets the order being placed at sign-out', async () => {
+    localStorage.setItem('pending-order', 'some-id');
+
+    await TestBed.inject(AuthService).logout();
+
+    expect(localStorage.getItem('pending-order')).toBeNull();
+  });
 });

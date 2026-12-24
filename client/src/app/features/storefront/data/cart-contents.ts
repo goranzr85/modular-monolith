@@ -30,6 +30,7 @@ export class CartContents {
   private readonly availability = inject(AvailabilityService);
 
   private readonly oldPrices = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly orderPrices = signal<ReadonlyMap<string, number>>(new Map());
   /** One string, so that a changed quantity does not load the products again. */
   private readonly skus = computed(() => this.cart.items().map((item) => item.sku).sort().join(' '));
 
@@ -69,7 +70,7 @@ export class CartContents {
     return items.map(({ sku, quantity }) => ({
       sku,
       quantity,
-      product: products.get(sku) ?? null,
+      product: this.atOrderPrice(products.get(sku) ?? null),
       oldPrice: this.oldPrices().get(sku) ?? null,
     }));
   });
@@ -77,6 +78,35 @@ export class CartContents {
   readonly total = computed(() => (this.rows() ?? []).reduce((sum, row) => sum + (row.product?.price ?? 0) * row.quantity, 0));
   readonly hasChangedPrices = computed(() => (this.rows() ?? []).some((row) => row.oldPrice !== null));
   readonly hasMissingProducts = computed(() => (this.rows() ?? []).some((row) => row.product === null));
+
+  useOrderPrices(prices: readonly { sku: string; price: number }[]): void {
+    const shown = new Map((this.rows() ?? []).map((row) => [row.sku, row.product?.price]));
+    const current = new Map(prices.map(({ sku, price }) => [sku, price]));
+
+    this.oldPrices.update((old) => {
+      const updated = new Map(old);
+
+      for (const [sku, price] of current) {
+        const shownPrice = shown.get(sku);
+
+        if (shownPrice !== undefined && shownPrice !== price) {
+          updated.set(sku, shownPrice);
+        }
+      }
+
+      return updated;
+    });
+    this.orderPrices.set(current);
+    this.cart.markPricesSeen(current);
+  }
+
+  private atOrderPrice(product: ProductDetails | null): ProductDetails | null {
+    return product && { ...product, price: this.priceOf(product) };
+  }
+
+  private priceOf(product: ProductDetails): number {
+    return this.orderPrices().get(product.sku) ?? product.price;
+  }
 
   private load(skus: string[]): Observable<Products> {
     if (skus.length === 0) {
@@ -96,7 +126,7 @@ export class CartContents {
   }
 
   private comparePrices(products: Products): void {
-    const prices = new Map([...products].flatMap(([sku, product]) => (product ? [[sku, product.price] as const] : [])));
+    const prices = new Map([...products].flatMap(([sku, product]) => (product ? [[sku, this.priceOf(product)] as const] : [])));
     const changed = this.cart.items().filter((item) => prices.has(item.sku) && prices.get(item.sku) !== item.price);
 
     if (changed.length > 0) {

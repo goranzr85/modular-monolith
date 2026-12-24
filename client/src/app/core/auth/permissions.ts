@@ -17,6 +17,8 @@ export const PERMISSIONS = {
   },
   order: {
     view: 'order:view',
+    cancel: 'order:cancel',
+    own: 'order:own',
   },
   warehouse: {
     view: 'warehouse:view',

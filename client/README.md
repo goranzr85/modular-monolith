@@ -1,6 +1,7 @@
 # Storefront and operator console
 
-One Angular app with two parts: the public storefront (`/`, `/products/:sku`, `/cart`, `/checkout`)
+One Angular app with two parts: the public storefront (`/`, `/products/:sku`, `/cart`, `/checkout`,
+`/orders`, `/orders/:id`)
 and the operator console under `/console`. The API it calls is described in
 [`docs/spec.md`](../docs/spec.md) section 8; [`docs/frontend-prd.md`](../docs/frontend-prd.md)
 is older and no longer matches the product and stock endpoints.
@@ -87,12 +88,29 @@ points out changed prices and products that are gone.
 
 `/checkout` needs `customer:own`. It reads and saves `/api/my/profile`; 404 means
 that nothing was saved yet. The email comes from the token and is only shown.
-Placing the order comes with slice 6.
+
+"Place order" saves the profile, then sends the order with the prices on the
+screen. `PendingOrderService` creates the order id and keeps it in `localStorage`
+until the outcome is known, so a second click, a reload or a lost answer gives one
+order. A 409 with `prices` replaces the shown prices (`CartContents.useOrderPrices`)
+and the shopper confirms again; one with `unknownSkus` marks those products.
+
+## Orders of the shopper
+
+`MyOrdersService.get` settles the pending order: once its stock was reserved, the
+ordered quantities leave the cart, exactly once. An order that never got its stock
+leaves the cart unchanged. The order page, the cart and checkout all read the pending
+order, so closing the tab early does no harm. "Order again" raises the cart to the
+ordered quantities instead of adding them up.
+
+`/orders/:id` asks every 2 seconds, every 10 after half a minute, and not in a hidden
+tab or once the order is shipped or canceled. The server decides when the time to pay
+is up. Paying comes with slice 7.
 
 ## Notable constraints inherited from the backend
 
-- **Orders are read only in the console for now.** The list shows every order,
-  newest first; canceling and the order page come with the storefront part of slice 6.
+- **The console can cancel an order, not ship it.** The list shows every order,
+  newest first; shipping and opening on paid orders come with slice 8.
 - **Customers are read only in the console.** Only shoppers change their details.
 - **Validation errors are single-message.** Every form shows the server's one
   `detail` string in a banner, on top of client-side field validation.

@@ -27,6 +27,10 @@ const OPERATOR_PERMISSIONS = [
             <a routerLink="/console" class="text-sm font-medium text-text-muted hover:text-text">Console</a>
           }
 
+          @if (hasOrders()) {
+            <a routerLink="/orders" class="text-sm font-medium text-text-muted hover:text-text">Orders</a>
+          }
+
           <a routerLink="/cart" class="text-sm font-medium text-text-muted hover:text-text">Cart ({{ cart.count() }})</a>
 
           <app-theme-toggle />
@@ -53,5 +57,6 @@ const OPERATOR_PERMISSIONS = [
 export class StorefrontLayoutComponent {
   protected readonly auth = inject(AuthService);
   protected readonly cart = inject(CartService);
+  protected readonly hasOrders = computed(() => this.auth.hasPermission(PERMISSIONS.order.own));
   protected readonly isOperator = computed(() => this.auth.hasAnyPermission(OPERATOR_PERMISSIONS));
 }

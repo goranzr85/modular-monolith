@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { PagedResult } from '../../../core/models/paged-result';
-import { OrderListItem, OrderState } from './orders.models';
+import { OrderDetails, OrderListItem, OrderState } from './orders.models';
 
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
@@ -14,5 +14,13 @@ export class OrdersService {
     return this.http.get<PagedResult<OrderListItem>>(this.baseUrl, {
       params: { page, pageSize, search, ...(state && { state }) },
     });
+  }
+
+  get(id: string): Observable<OrderDetails> {
+    return this.http.get<OrderDetails>(`${this.baseUrl}/${id}`);
+  }
+
+  cancel(id: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/${id}/cancel`, null);
   }
 }
