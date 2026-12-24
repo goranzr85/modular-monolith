@@ -37,7 +37,7 @@ some subset of:
   handler, Carter endpoint and, where needed, a FluentValidation validator, colocated in the same file or folder),
   `Authorization/Permissions.cs`, `Errors/`, `Migrations/`, and the module's own `DbContext`.
 - `Modular.<Module>.Infrastructure` — background jobs (Quartz) and the domain→integration event converter
-  for that module. Warehouse and Payments don't have one; Catalog, Customers and Notifications do. In Orders it
+  for that module. Warehouse doesn't have one; Catalog, Customers, Notifications and Payments do. In Orders it
   holds only the job that checks waiting orders.
 - `Modular.<Module>.IntegrationEvents` — the public contracts (`IIntegrationEvent` records) that other
   modules are allowed to reference. This is the only piece of a module another module may depend on.
@@ -81,7 +81,7 @@ ignore versions that are not newer.
 
 ### Domain events → integration events (outbox pattern)
 
-Catalog and Customers follow an outbox flow (Notifications has an inbox instead:
+Catalog, Customers and Payments follow an outbox flow (Notifications has an inbox instead:
 `ProcessInboxMessagesJob`):
 
 1. Aggregate roots derive from `Modular.Common.AggregateRoot` and call `RaiseEvent(IDomainEvent)`.
@@ -138,13 +138,13 @@ listed as unpublished, otherwise it is recorded as failed (`UnpublishedEvent`).
 One stream per order: `OrderPlaced`, `OrderStockReserved`, `OrderPaid`, `OrderShipped`, `OrderCanceled`. Methods of
 `Order` decide and return an event or an error; only `Apply` changes state. Append through `OrderTransaction`, which
 computes `Order` from the stream and decides again after a collision, so the first recorded change wins and the other
-gets 409. `OrderView` is the inline document for the screens; do not decide on it. Nothing appends `OrderPaid` before
-slice 7 or `OrderShipped` before slice 8.
+gets 409. `OrderView` is the inline document for the screens; do not decide on it. `OrderPaid` is listed as unpublished
+until slice 9 adds its email, and nothing appends `OrderShipped` before slice 8.
 
 `POST /api/my/orders` takes the order id from the client: the same id from the same customer returns the existing order
 (200), and changed prices give 409 with `prices` in the Problem Details. `CheckWaitingOrdersJob` runs every minute,
 expires unpaid orders 30 minutes after their stock was reserved, and reports orders that stay in `Placed` for more than
-5 minutes (`orders.stuck_in_placed`). An outdated answer from Warehouse is ignored; one about an unknown order throws.
+5 minutes (`orders.stuck_in_placed`). An outdated answer from Warehouse or Payments is ignored; one about an unknown order throws.
 
 In the client, `PendingOrderService` holds the order id from checkout until the outcome is known, and only `settle` takes
 ordered quantities out of the cart, once the stock was reserved. Read a shopper's order through `MyOrdersService.get`,
@@ -161,8 +161,18 @@ appending.
 
 ### Payments
 
-Nothing uses the module yet: `IPaymentGatewayClient` (Stripe in the host, `Stripe:SecretKey` from user-secrets) waits for
-slice 7, which adds paying. Tests must register a fake gateway so they never call Stripe.
+One `Payment` per order, in EF Core. `RequestPayment` creates it, `client-secret` starts it at the gateway, and only a
+`GatewayResult` passed to `GatewayResultRecorder` changes what was paid or refunded. `/fake-result` and
+`ReportFakeRefundsJob` use the recorder today, and the Stripe webhook will in slice 10; never set the status elsewhere.
+
+Consumers never call the gateway. They set `NextCall` (cancel or refund), and `CallGatewayJob` makes the call and repeats
+it with pauses from 2 seconds to 5 minutes. A cancellation for an unknown order is stored as a canceled payment, so a
+later `RequestPayment` is ignored. A payment that succeeds after the cancellation is refunded and not announced.
+`Completed` can become `Failed`, never the other way.
+
+Change a payment through `PaymentTransaction`, which reloads and decides again after a collision (`xmin` is the
+concurrency token). `Payments:Gateway` accepts only `Fake` until slice 10, and `Fake` is refused in Production, so until
+then the host does not start there. `Stripe.net` is referenced but not used yet.
 
 ### Testing
 

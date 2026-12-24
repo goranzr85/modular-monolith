@@ -12,12 +12,14 @@
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
+		<PackageReference Include="Testcontainers.PostgreSql" />
 		<PackageReference Include="Testcontainers.RabbitMq" />
 		<PackageReference Include="Microsoft.Extensions.Configuration" />
 		<PackageReference Include="Microsoft.Extensions.Logging" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\src\Payments\Modular.Payments.Infrastructure\Modular.Payments.Infrastructure.csproj" />
 		<ProjectReference Include="..\..\src\Payments\Modular.Payments\Modular.Payments.csproj" />
 	</ItemGroup>
 

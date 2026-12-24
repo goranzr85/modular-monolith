@@ -14,6 +14,7 @@ using Modular.Notifications.Infrastructure;
 using Modular.Orders;
 using Modular.Orders.Infrastructure;
 using Modular.Payments;
+using Modular.Payments.Infrastructure;
 using Modular.Warehouse;
 using Modular.Warehouse.Seeding;
 using Modular.WebApi;
@@ -31,6 +32,8 @@ if (seedEnabled && builder.Environment.IsProduction())
 {
     throw new InvalidOperationException("Seed:Enabled is not allowed in Production.");
 }
+
+PaymentSettings.Validate(builder.Configuration, builder.Environment.IsProduction());
 
 builder.Services.AddSwagger(builder.Configuration);
 
@@ -61,6 +64,10 @@ builder.Services
     .RegisterOrderModule(builder.Configuration)
     .RegisterOrdersBackgroundJobs();
 
+builder.Services
+    .RegisterPaymentsModule(builder.Configuration)
+    .RegisterPaymentsBackgroundJobs(jobInterval);
+
 builder.Services.AddWarehouse(builder.Configuration);
 
 builder.Services.AddCarter();
@@ -89,7 +96,7 @@ builder.Services.AddSingleton<IIntegrationEventPublisher, RabbitMqIntegrationEve
 
 builder.Services.AddOrderConsumers();
 builder.Services.AddNotificationConsumers();
-builder.Services.RegisterPaymentsModule(builder.Configuration);
+builder.Services.AddPaymentConsumers();
 builder.Services.AddWarehouseConsumers(builder.Configuration);
 builder.Services.AddOrderStore(builder.Configuration);
 
@@ -105,6 +112,7 @@ using (IServiceScope scope = app.Services.CreateScope())
     await sp.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<CustomerDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PaymentsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<IWarehouseStore>().Storage.ApplyAllConfiguredChangesToDatabaseAsync();
     await sp.GetRequiredService<IOrderStore>().Storage.ApplyAllConfiguredChangesToDatabaseAsync();
 }

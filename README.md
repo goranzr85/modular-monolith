@@ -27,7 +27,7 @@ flowchart LR
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
-* **Payments:** the Payments module holds a **Stripe** client that nothing uses yet. Until paying is added (slice 7), an order that is not canceled expires after 30 minutes.
+* **Payments:** one payment per order, paid through a fake gateway for now (**Stripe** comes with slice 10). Canceling a paid order refunds it in full; a background job calls the gateway and repeats the call until it succeeds.
 * **Observability:** **OpenTelemetry** tracing and metrics, with trace context propagated across the outbox and message broker.
 * **Local orchestration:** **.NET Aspire** starts the API, client, PostgreSQL, RabbitMQ and Keycloak together.
 
@@ -70,11 +70,13 @@ The Keycloak realm is imported from the repository with two local development us
 | `operator` | `operator` | The operator console |
 | `shopper` | `shopper` | Checkout and their own orders in the storefront, no operator area |
 
-Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Orders can be placed and canceled, but not paid yet, so they expire after 30 minutes.
+Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Orders can be placed and canceled. The API can take a payment, but the storefront does not offer it yet, so an unpaid order expires after 30 minutes.
 
 ### Sample data
 
 In development the API fills an empty Catalog with 24 products and images, and an empty Warehouse with stock for them. `Seed:Enabled` turns this on or off, and the API refuses to start with it in Production.
+
+`Payments:Gateway` accepts only `Fake`, which is the default and is refused in Production. The API therefore does not start in Production until the Stripe gateway exists (slice 10).
 
 **After pulling the new Orders module (slice 6), clear the local Postgres and RabbitMQ volumes once.** Old stock events and the queues of deleted consumers do not fit the new code, and sample data is only written to empty modules. Stop the AppHost, remove the Postgres and RabbitMQ containers, then run `docker volume ls` and `docker volume rm` for the two data volumes of this project.
 
