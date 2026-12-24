@@ -32,7 +32,7 @@ internal sealed class StripePaymentGatewayClient : IPaymentGatewayClient
             Amount = ToMinorUnits(amount.Value),
             Currency = "usd",
             PaymentMethod = paymentMethod,
-            PaymentMethodTypes = ["card"],
+            AllowedPaymentMethodTypes = ["card"],
             Confirm = true,
             Metadata = new Dictionary<string, string> { ["order_id"] = orderId.ToString() }
         };
