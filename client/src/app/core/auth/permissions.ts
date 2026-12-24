@@ -20,6 +20,10 @@ export const PERMISSIONS = {
     cancel: 'order:cancel',
     own: 'order:own',
   },
+  payment: {
+    view: 'payment:view',
+    own: 'payment:own',
+  },
   warehouse: {
     view: 'warehouse:view',
     create: 'warehouse:create',

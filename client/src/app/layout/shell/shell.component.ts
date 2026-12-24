@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { EMPTY, catchError, filter, map, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
+import { PaymentsService } from '../../features/payments/data/payments.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 
 interface NavItem {
@@ -10,10 +13,13 @@ interface NavItem {
   permissions: readonly string[];
 }
 
+const FAILED_REFUNDS = '/console/refunds';
+
 const NAV_ITEMS: NavItem[] = [
   { label: 'Catalog', path: '/console/catalog', permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
   { label: 'Customers', path: '/console/customers', permissions: [PERMISSIONS.customer.view] },
   { label: 'Orders', path: '/console/orders', permissions: [PERMISSIONS.order.view] },
+  { label: 'Failed refunds', path: FAILED_REFUNDS, permissions: [PERMISSIONS.payment.view] },
   { label: 'Warehouse', path: '/console/warehouse', permissions: [PERMISSIONS.warehouse.update] },
 ];
 
@@ -37,6 +43,9 @@ const NAV_ITEMS: NavItem[] = [
                 class="rounded-md px-3 py-1.5 text-sm font-medium text-text-muted hover:text-text hover:bg-bg transition-colors"
               >
                 {{ item.label }}
+                @if (item.path === failedRefundsPath && failedRefunds()) {
+                  <span class="ml-1 rounded-full bg-danger px-1.5 text-xs text-white" data-testid="failed-refunds">{{ failedRefunds() }}</span>
+                }
               </a>
             }
           </nav>
@@ -65,6 +74,24 @@ const NAV_ITEMS: NavItem[] = [
 })
 export class ShellComponent {
   protected readonly auth = inject(AuthService);
+  private readonly payments = inject(PaymentsService);
+
+  protected readonly failedRefundsPath = FAILED_REFUNDS;
+  protected readonly failedRefunds = toSignal(
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      switchMap(() =>
+        this.auth.hasPermission(PERMISSIONS.payment.view)
+          ? this.payments.failedRefunds(1, 1, true).pipe(
+              map((result) => result.totalCount),
+              catchError(() => EMPTY),
+            )
+          : EMPTY,
+      ),
+    ),
+    { initialValue: 0 },
+  );
 
   protected visibleNavItems = () => NAV_ITEMS.filter((item) => this.auth.hasAnyPermission(item.permissions));
 }

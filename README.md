@@ -70,7 +70,7 @@ The Keycloak realm is imported from the repository with two local development us
 | `operator` | `operator` | The operator console |
 | `shopper` | `shopper` | Checkout and their own orders in the storefront, no operator area |
 
-Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Orders can be placed and canceled. The API can take a payment, but the storefront does not offer it yet, so an unpaid order expires after 30 minutes.
+Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Orders can be placed, paid with the fake gateway ("Pay" or "Decline"), canceled and refunded. An unpaid order expires after 30 minutes.
 
 ### Sample data
 

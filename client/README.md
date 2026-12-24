@@ -57,7 +57,7 @@ src/app/
   layout/          App chrome: storefront header, console shell with
                     permission-filtered nav
   features/        One folder per backend module (catalog, customers, orders,
-                    warehouse), each lazy-loaded via its own *.routes.ts, plus
+                    payments, warehouse), each lazy-loaded via its own *.routes.ts, plus
                     storefront (public pages), with
                     a data/ subfolder for the HTTP service + request/response
                     models specific to that feature
@@ -105,7 +105,19 @@ ordered quantities instead of adding them up.
 
 `/orders/:id` asks every 2 seconds, every 10 after half a minute, and not in a hidden
 tab or once the order is shipped or canceled. The server decides when the time to pay
-is up. Paying comes with slice 7.
+is up.
+
+## Paying
+
+`OrderPaymentComponent` is the payment part of the order page. It reads
+`/api/my/payments/:id` until the payment is prepared, then shows "Pay" and "Decline"
+for the fake gateway; the Payment Element replaces them in slice 10. The payment can be
+paid before the order knows it. The page then says "Confirming your payment" and does
+not offer to pay again, also after a reload. On a canceled order the component follows
+the refund until it is completed or failed.
+
+In the console the order shows its payment and refund, "Cancel and refund" cancels a
+paid order, and `/console/refunds` lists failed refunds, with their count in the menu.
 
 ## Notable constraints inherited from the backend
 
