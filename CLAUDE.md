@@ -148,7 +148,7 @@ expires unpaid orders 30 minutes after their stock was reserved, and reports ord
 
 In the client, `PendingOrderService` holds the order id from checkout until the outcome is known, and only `settle` takes
 ordered quantities out of the cart, once the stock was reserved. Read a shopper's order through `MyOrdersService.get`,
-which calls it.
+which calls it. `OrderPaymentComponent` offers to pay only while the payment, not the order, says `AwaitingPayment`.
 
 ### Reservations
 

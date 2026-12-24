@@ -1,21 +1,25 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { EMPTY, Subscription, catchError, repeat, takeWhile } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
+import { PAYMENT_STATUS_LABELS, PaymentDetails, REFUND_STATUS_LABELS, isRefundOpen } from '../../payments/data/payments.models';
+import { PaymentsService } from '../../payments/data/payments.service';
 import { CancelOrderComponent } from '../cancel-order/cancel-order.component';
 import { CANCELLATION_REASON_LABELS, ORDER_STATE_LABELS, OrderDetails, canBeCanceled } from '../data/orders.models';
 import { OrdersService } from '../data/orders.service';
 import { OrderItemsComponent } from '../order-items/order-items.component';
 
+const REFUND_POLLING = 2_000;
+
 @Component({
   selector: 'app-order-detail',
-  imports: [DatePipe, RouterLink, BannerComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent],
+  imports: [CurrencyPipe, DatePipe, RouterLink, BannerComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/console/orders" class="text-sm text-text-muted hover:text-text">&larr; Orders</a>
@@ -58,12 +62,29 @@ import { OrderItemsComponent } from '../order-items/order-items.component';
             <dd class="mt-1 text-sm text-text">{{ step.time | date: 'medium' }}</dd>
           </div>
         }
+        @if (payment(); as p) {
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Payment</dt>
+            <dd class="mt-1 text-sm text-text" data-testid="payment">{{ paymentLabels[p.status] }} · {{ p.amount | currency }}</dd>
+          </div>
+          @if (p.refundStatus; as status) {
+            <div>
+              <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Refund</dt>
+              <dd class="mt-1 text-sm" [class.text-danger]="status === 'Failed'" data-testid="refund">
+                {{ refundLabels[status] }}
+                @if (refundedAt(); as time) {
+                  <span class="text-text-muted">· {{ time | date: 'medium' }}</span>
+                }
+              </dd>
+            </div>
+          }
+        }
       </dl>
 
       <app-order-items class="mt-4 block" [order]="o" />
 
       @if (canCancel()) {
-        <app-cancel-order class="mt-4 block" [canceling]="canceling()" (confirmed)="cancel()" />
+        <app-cancel-order class="mt-4 block" [canceling]="canceling()" [refunded]="o.state === 'Paid'" (confirmed)="cancel()" />
       }
     } @else if (!loadError()) {
       <div class="mt-4"><app-skeleton height="16rem" /></div>
@@ -72,15 +93,20 @@ import { OrderItemsComponent } from '../order-items/order-items.component';
 })
 export class OrderDetailComponent {
   private readonly ordersService = inject(OrdersService);
+  private readonly paymentsService = inject(PaymentsService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private loading?: Subscription;
+  private loadingPayment?: Subscription;
 
   readonly id = input.required<string>();
 
   protected readonly stateLabels = ORDER_STATE_LABELS;
   protected readonly reasonLabels = CANCELLATION_REASON_LABELS;
   protected readonly order = signal<OrderDetails | null>(null);
+  protected readonly payment = signal<PaymentDetails | null>(null);
+  protected readonly paymentLabels = PAYMENT_STATUS_LABELS;
+  protected readonly refundLabels = REFUND_STATUS_LABELS;
   protected readonly loadError = signal<string | null>(null);
   protected readonly cancelError = signal<string | null>(null);
   protected readonly canceling = signal(false);
@@ -90,6 +116,12 @@ export class OrderDetailComponent {
     const order = this.order();
 
     return order !== null && canBeCanceled(order.state) && this.auth.hasPermission(PERMISSIONS.order.cancel);
+  });
+
+  protected readonly refundedAt = computed(() => {
+    const payment = this.payment();
+
+    return payment?.refundStatus === 'Failed' ? payment.refundFailedAt : payment?.refundCompletedAt;
   });
 
   protected readonly steps = computed(() => {
@@ -110,6 +142,7 @@ export class OrderDetailComponent {
       this.id();
       untracked(() => {
         this.order.set(null);
+        this.payment.set(null);
         this.cancelError.set(null);
         this.load();
       });
@@ -136,13 +169,33 @@ export class OrderDetailComponent {
 
   private load(): void {
     this.loading?.unsubscribe();
+    this.loadingPayment?.unsubscribe();
     this.loadError.set(null);
     this.loading = this.ordersService
       .get(this.id())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (order) => this.order.set(order),
+        next: (order) => {
+          this.order.set(order);
+          this.loadPayment(order);
+        },
         error: (error) => this.loadError.set(extractErrorMessage(error)),
       });
+  }
+
+  private loadPayment(order: OrderDetails): void {
+    if (!this.auth.hasPermission(PERMISSIONS.payment.view)) {
+      return;
+    }
+
+    this.loadingPayment = this.paymentsService
+      .get(order.id)
+      .pipe(
+        repeat({ delay: REFUND_POLLING }),
+        takeWhile((payment) => isRefundOpen(payment, order.state), true),
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((payment) => this.payment.set(payment));
   }
 }

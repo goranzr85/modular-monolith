@@ -64,6 +64,13 @@ export const routes: Routes = [
         loadChildren: () => import('./features/orders/orders.routes').then((m) => m.ORDERS_ROUTES),
       },
       {
+        path: 'refunds',
+        canActivate: [authGuard],
+        data: { permission: PERMISSIONS.payment.view },
+        loadComponent: () =>
+          import('./features/payments/failed-refunds/failed-refunds.component').then((m) => m.FailedRefundsComponent),
+      },
+      {
         path: 'warehouse',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.warehouse.update },
