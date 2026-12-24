@@ -26,6 +26,7 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
     private readonly IReadOnlyList<TimeSpan> _retryDelays;
     private readonly CancellationTokenSource _shutdown = new();
     private IChannel? _channel;
+    private bool _disposed;
 
     public RabbitMqConsumerHostedService(
         IConnection connection,
@@ -93,7 +94,11 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
-        await _shutdown.CancelAsync();
+        if (!_disposed)
+        {
+            await _shutdown.CancelAsync();
+        }
+
         await base.StopAsync(cancellationToken);
     }
 
@@ -279,6 +284,7 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
 
     public override void Dispose()
     {
+        _disposed = true;
         _channel?.Dispose();
         _shutdown.Dispose();
         base.Dispose();

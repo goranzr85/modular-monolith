@@ -22,7 +22,7 @@ public sealed class ProductShippingCommandTests
     public async Task Handle_WithSufficientQuantity_DecreasesQuantity()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ProductShippingCommandHandler handler = app.Services.GetRequiredService<ProductShippingCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();
@@ -42,7 +42,7 @@ public sealed class ProductShippingCommandTests
     public async Task Handle_WithInsufficientQuantity_ReturnsNotEnoughQuantityAndDoesNotChangeStock()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ProductShippingCommandHandler handler = app.Services.GetRequiredService<ProductShippingCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();
@@ -77,7 +77,7 @@ public sealed class ProductShippingCommandTests
     public async Task Handle_WithDelistedProduct_ReturnsProductDelisted()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ProductShippingCommandHandler handler = app.Services.GetRequiredService<ProductShippingCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();

@@ -16,6 +16,16 @@ internal static class ProductErrors
     public static Error NotEnoughQuantity() =>
         Error.Conflict("Product.NotEnoughQuantity", "Not enough quantity");
 
+    public static Error StockIsReserved(string sku, uint available, IEnumerable<Guid> orderIds)
+    {
+        Guid[] holders = orderIds.Order().ToArray();
+        string orderNumbers = string.Join(", ", holders.Select(id => id.ToString()[..8]));
+
+        return Error.Conflict("Product.StockIsReserved",
+            $"Only {available} of '{sku}' can be removed. The rest is reserved for orders {orderNumbers}; cancel one of them first.",
+            new Dictionary<string, object> { ["orderIds"] = holders });
+    }
+
     public static Error ConcurrentModification(string sku) =>
         Error.Conflict("Product.ConcurrentModification", $"Product with SKU '{sku}' was modified concurrently. Please retry.");
 

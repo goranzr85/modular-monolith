@@ -22,13 +22,13 @@ internal sealed record ProductReceivingCommand(string Sku, uint Quantity);
 
 internal sealed class ProductReceivingCommandHandler
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
     private readonly IProductStreamStore _productStreamStore;
     private readonly TimeProvider _dateTimeProvider;
     private readonly ILogger<ProductReceivingCommandHandler> _logger;
     private readonly IValidator<ProductReceivingCommand> _validator;
 
-    public ProductReceivingCommandHandler(IDocumentStore documentStore, IProductStreamStore productStreamStore, ILogger<ProductReceivingCommandHandler> logger,
+    public ProductReceivingCommandHandler(IWarehouseStore documentStore, IProductStreamStore productStreamStore, ILogger<ProductReceivingCommandHandler> logger,
         TimeProvider dateTimeProvider, IValidator<ProductReceivingCommand> validator)
     {
         _documentStore = documentStore;

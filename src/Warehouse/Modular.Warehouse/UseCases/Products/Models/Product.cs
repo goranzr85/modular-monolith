@@ -1,4 +1,5 @@
-﻿using ErrorOr;
+﻿using System.Text.Json.Serialization;
+using ErrorOr;
 using JasperFx;
 using Modular.Common;
 using Modular.Warehouse.Errors;
@@ -15,6 +16,13 @@ public sealed class Product
     public decimal Price { get; set; }
     public long CatalogVersion { get; set; }
     public bool IsDelisted { get; set; }
+    public Dictionary<Guid, uint> Reservations { get; set; } = [];
+
+    [JsonIgnore]
+    public uint Reserved => (uint)Reservations.Values.Sum(quantity => quantity);
+
+    [JsonIgnore]
+    public uint Available => Quantity - Reserved;
 
     public void Apply(ProductCreated productCreated)
     {
@@ -44,12 +52,12 @@ public sealed class Product
 
     public void Apply(ProductShipped productShipped)
     {
-        DecreaseQuantity(productShipped.Quantity);
+        Quantity -= productShipped.Quantity;
     }
     
     public void Apply(DecreasedProductQuantity decreasedProductQuantity)
     {
-        DecreaseQuantity(decreasedProductQuantity.Quantity);
+        Quantity -= decreasedProductQuantity.Quantity;
     }
 
     public void Apply(ProductDelisted productDelisted)
@@ -57,16 +65,28 @@ public sealed class Product
         IsDelisted = true;
     }
 
-    public ErrorOr<Unit> DecreaseQuantity(uint quantity)
+    public void Apply(ProductReserved productReserved)
+    {
+        Reservations[productReserved.OrderId] = productReserved.Quantity;
+    }
+
+    public void Apply(ProductReservationReleased productReservationReleased)
+    {
+        Reservations.Remove(productReservationReleased.OrderId);
+    }
+
+    public ErrorOr<Unit> CanDecrease(uint quantity)
     {
         if (Quantity < quantity)
         {
             return ProductErrors.NotEnoughQuantity();
         }
 
-        Quantity -= quantity;
+        if (Available < quantity)
+        {
+            return ProductErrors.StockIsReserved(Sku, Available, Reservations.Keys);
+        }
 
         return Unit.Value;
     }
-
 }

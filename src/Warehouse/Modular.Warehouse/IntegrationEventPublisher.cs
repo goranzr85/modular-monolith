@@ -57,6 +57,9 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
                     Quantity = productShipped.Quantity,
                     OccuredOnUtc = productShipped.OccuredOnUtc
                 },
+                ReservationMade reservationMade => new StockReservedIntegrationEvent(reservationMade.OrderId),
+                ReservationRejected reservationRejected => new StockReservationRejectedIntegrationEvent(
+                    reservationRejected.OrderId, reservationRejected.MissingSkus),
                 _ => null
             };
 
@@ -64,7 +67,8 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             {
                 await PublishUntilConfirmedAsync(publisher, logger, message, @event, cancellationToken);
             }
-            else if (@event.Data is not (ProductCreated or ProductDetailsChanged or ProductDelisted))
+            else if (@event.Data is not (ProductCreated or ProductDetailsChanged or ProductDelisted
+                or ProductReserved or ProductReservationReleased or ReservationClosed))
             {
                 string eventType = @event.Data.GetType().Name;
                 logger.LogError("Event {EventId} of type {EventType} has no integration event mapping; recorded as failed.",

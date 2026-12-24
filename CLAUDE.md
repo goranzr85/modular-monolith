@@ -73,7 +73,7 @@ quantity; shoppers get the label from `GET /api/availability`.
 
 Catalog publishes one `ProductChanged` message with the full current state and a growing `Version`; editing
 a product sends the version that was read, and an older one gets 409. Warehouse and Orders keep a copy and
-ignore versions that are not newer. Until slice 6 nothing is reserved, so available equals on hand.
+ignore versions that are not newer.
 
 `Seed:Enabled` (default in development, refused in Production) fills empty Catalog and Warehouse modules
 (`CatalogSeeder`, `WarehouseSeeder`; the two SKU lists must match).
@@ -134,12 +134,19 @@ types, so a missed case is a runtime failure, not a compile error.
 Warehouse mixes two persistence strategies: it has a conventional EF Core `DbContext` (confusingly also
 named `OrderDbContext`, distinct from `Modular.Orders.OrderDbContext` — check the namespace, not just the
 class name, when working across these two) for the order-shipping side, *and* it uses Marten for event
-sourcing (`AddWarehouseConsumers` configures `AddMarten` with `StreamIdentity.AsString` and a
-`DatabaseSchemaName` of `"Warehouse"`), publishing through `IntegrationEventPublisher` subscribed to Marten
+sourcing (`AddWarehouseConsumers` configures `AddMartenStore<IWarehouseStore>` with `StreamIdentity.AsString` and a
+`DatabaseSchemaName` of `"Warehouse"`; there is no default store, so inject `IWarehouseStore` and never `IDocumentStore`), publishing through `IntegrationEventPublisher` subscribed to Marten
 projections instead of the outbox/Quartz pattern used elsewhere. The async daemon runs in `HotCold` mode, events store the
 correlation id that links the publish span to the request, the Marten event id is the message id, and the
 subscription retries until the broker accepts. Don't assume Catalog/Orders conventions
 (outbox table, `ProcessOutboxMessagesJob`) apply here.
+
+`ReserveStock` reserves a whole order or nothing. One transaction writes to two kinds of streams: the order's own
+(key = order id; `ReservationMade`, `ReservationRejected` or `ReservationClosed`, which is how repeated and late
+messages are recognized) and each product's (key = SKU; `ProductReserved`, `ProductReservationReleased`), so orders
+competing for the same product collide and `StockTransaction` decides again. `OrderCanceledIntegrationEvent` releases it.
+Decide on `stream.Aggregate` from `FetchForWriting`, not on a document loaded earlier, and never change it before
+appending. Nothing sends these two messages until Orders is replaced.
 
 ### Payments
 
@@ -152,7 +159,8 @@ host, `Stripe:SecretKey` from user-secrets) and publishes `PaymentProcessedInteg
 `test/` has one xUnit integration test project per module. They call handlers and consumers directly against
 real Postgres/RabbitMQ containers. `test/Modular.WebApi.IntegrationTests` starts the whole host over HTTP
 with a test sign-in (`X-Test-Permissions`, `X-Test-Subject` and `X-Test-Email` headers; `ShopFactory.CreateShopper`)
-instead of Keycloak. `test/Modular.ArchitectureTests` needs
+instead of Keycloak.
+`test/Modular.ArchitectureTests` needs
 no Docker and enforces the module rules of `docs/spec.md` section 2 (project references, type
 dependencies, use case namespaces, endpoint permissions, internal handlers, schemas). A new module project
 must be reachable through its references, and new rules get no exceptions. `.github/workflows/pr-build-test.yml`

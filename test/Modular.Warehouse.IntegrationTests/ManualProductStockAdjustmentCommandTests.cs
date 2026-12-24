@@ -23,7 +23,7 @@ public sealed class ManualProductStockAdjustmentCommandTests
     public async Task Increase_WithExistingProduct_IncreasesQuantity()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ManualProductStockIncreaseCommandHandler handler = app.Services.GetRequiredService<ManualProductStockIncreaseCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();
@@ -70,7 +70,7 @@ public sealed class ManualProductStockAdjustmentCommandTests
     public async Task Decrease_WithSufficientQuantity_DecreasesQuantity()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ManualProductStockDecreaseCommandHandler handler = app.Services.GetRequiredService<ManualProductStockDecreaseCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();
@@ -90,7 +90,7 @@ public sealed class ManualProductStockAdjustmentCommandTests
     public async Task Decrease_WithInsufficientQuantity_ReturnsNotEnoughQuantity()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
         ManualProductStockDecreaseCommandHandler handler = app.Services.GetRequiredService<ManualProductStockDecreaseCommandHandler>();
 
         string sku = WarehouseTestHelpers.NewSku();

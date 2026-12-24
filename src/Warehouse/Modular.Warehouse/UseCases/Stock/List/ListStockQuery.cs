@@ -11,9 +11,9 @@ internal sealed record StockListItem(string Sku, string Name, uint OnHand, uint 
 
 internal sealed class ListStockQueryHandler
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
 
-    public ListStockQueryHandler(IDocumentStore documentStore)
+    public ListStockQueryHandler(IWarehouseStore documentStore)
     {
         _documentStore = documentStore;
     }
@@ -49,7 +49,7 @@ internal sealed class ListStockQueryHandler
             .ToListAsync(cancellationToken);
 
         List<StockListItem> items = page
-            .Select(p => new StockListItem(p.Sku, p.Name, p.Quantity, 0, p.Quantity))
+            .Select(p => new StockListItem(p.Sku, p.Name, p.Quantity, p.Reserved, p.Available))
             .ToList();
 
         return new PagedResult<StockListItem>(items, paging.Page, paging.PageSize, totalCount);

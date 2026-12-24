@@ -71,7 +71,7 @@ public sealed class WarehouseDatabaseFixture : IAsyncLifetime
         services.AddSingleton(TimeProvider.System);
         services.AddWarehouse(configuration);
 
-        services.AddMarten(_ =>
+        services.AddMartenStore<IWarehouseStore>(_ =>
         {
             StoreOptions opts = new();
             opts.Connection(connectionString);

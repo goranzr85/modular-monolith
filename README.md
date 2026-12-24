@@ -22,7 +22,7 @@ flowchart LR
 ## Key Architectural Highlights
 
 * **Outbox pattern:** domain state and events are saved in the same database transaction, then published to RabbitMQ by a background job, in order and with publisher confirms. Every message has a stable id, a failed consumer retries with pauses before the message is dead-lettered, and an unavailable broker loses nothing.
-* **Event sourcing:** the Warehouse module stores stock changes as an event stream with **Marten** and publishes them from a Marten subscription.
+* **Event sourcing:** the Warehouse module stores stock changes and reservations as event streams with **Marten** and publishes them from a Marten subscription.
 * **Storefront and console:** one Angular app, with a public storefront at `/` (products with images and stock labels and a cart, no sign-in; registration and the address step of checkout) and the operator console under `/console`.
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.

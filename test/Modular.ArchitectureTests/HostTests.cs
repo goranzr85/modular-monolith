@@ -133,7 +133,7 @@ public sealed class HostTests : IAsyncLifetime
                 .Select(entity => (Module: type.Assembly.GetName().Name!, Schema: entity.GetSchema() ?? "public")))
             .ToList();
 
-        IDocumentStore warehouseStore = _app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore warehouseStore = _app.Services.GetRequiredService<IWarehouseStore>();
         stores.Add(("Modular.Warehouse", warehouseStore.Options.Events.DatabaseSchemaName));
         stores.Add(("Modular.Warehouse", warehouseStore.Options.DatabaseSchemaName));
 

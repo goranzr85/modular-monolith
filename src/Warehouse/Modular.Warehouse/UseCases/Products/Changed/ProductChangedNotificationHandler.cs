@@ -10,11 +10,11 @@ namespace Modular.Warehouse.UseCases.Products.Changed;
 
 internal sealed class ProductChangedNotificationHandler : IIntegrationEventConsumer<ProductChangedIntegrationEvent>
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
     private readonly TimeProvider _dateTimeProvider;
     private readonly ILogger<ProductChangedNotificationHandler> _logger;
 
-    public ProductChangedNotificationHandler(IDocumentStore documentStore, ILogger<ProductChangedNotificationHandler> logger, TimeProvider dateTimeProvider)
+    public ProductChangedNotificationHandler(IWarehouseStore documentStore, ILogger<ProductChangedNotificationHandler> logger, TimeProvider dateTimeProvider)
     {
         _documentStore = documentStore;
         _logger = logger;

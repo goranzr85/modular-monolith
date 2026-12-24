@@ -4,6 +4,8 @@ using System.Text.Json;
 using Marten;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Modular.Common.Events;
+using Modular.Orders.IntegrationEvents;
 using Xunit;
 
 namespace Modular.WebApi.IntegrationTests;
@@ -106,11 +108,35 @@ public sealed class BrowsingTests : IClassFixture<ShopFactory>
         });
         await EventuallyAsync(async services =>
         {
-            await using IQuerySession session = services.GetRequiredService<IDocumentStore>().QuerySession();
+            await using IQuerySession session = services.GetRequiredService<Modular.Warehouse.IWarehouseStore>().QuerySession();
             JsonElement stock = await operatorClient.GetFromJsonAsync<JsonElement>("/api/stock/MAT-01");
 
             return stock.GetProperty("name").GetString() == "Renamed desk mat" && stock.GetProperty("onHand").GetInt32() == 90;
         });
+    }
+
+    [Fact]
+    public async Task AWriteOffOfReservedStock_Gives409WithTheOrdersThatHoldIt()
+    {
+        HttpClient operatorClient = _factory.CreateShopClient("warehouse:view", "warehouse:update");
+        Guid orderId = Guid.NewGuid();
+        await _factory.Services.GetRequiredService<IIntegrationEventPublisher>()
+            .PublishAsync(new ReserveStock(orderId, [new ReserveStockItem("ARM-01", 17)]));
+        await EventuallyAsync(async _ =>
+        {
+            JsonElement stock = await operatorClient.GetFromJsonAsync<JsonElement>("/api/stock/ARM-01");
+
+            return stock.GetProperty("available").GetInt32() == 1
+                && stock.GetProperty("reservations")[0].GetProperty("orderId").GetGuid() == orderId;
+        });
+
+        HttpResponseMessage refused = await operatorClient.PostAsJsonAsync("/api/stock/ARM-01/decrease",
+            new { quantity = 2, reason = "Damaged" });
+        JsonElement problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(orderId, problem.GetProperty("orderIds")[0].GetGuid());
+        Assert.Contains(orderId.ToString()[..8], problem.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     private async Task EventuallyAsync(Func<IServiceProvider, Task<bool>> condition)

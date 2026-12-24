@@ -7,7 +7,7 @@ internal static class WarehouseTestHelpers
 {
     public static string NewSku() => Guid.NewGuid().ToString("N")[..12];
 
-    public static async Task SeedProductAsync(IDocumentStore store, string sku, string name = "Test Product", uint initialQuantity = 0)
+    public static async Task SeedProductAsync(IWarehouseStore store, string sku, string name = "Test Product", uint initialQuantity = 0)
     {
         await using IDocumentSession session = store.LightweightSession();
 
@@ -23,7 +23,7 @@ internal static class WarehouseTestHelpers
         await session.SaveChangesAsync();
     }
 
-    public static async Task DelistProductAsync(IDocumentStore store, string sku)
+    public static async Task DelistProductAsync(IWarehouseStore store, string sku)
     {
         await using IDocumentSession session = store.LightweightSession();
         session.Events.Append(sku, new ProductDelisted(sku, DateTimeOffset.UtcNow));

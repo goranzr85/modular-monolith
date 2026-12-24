@@ -7,13 +7,16 @@ namespace Modular.Warehouse.UseCases.Stock.Get;
 
 internal sealed record GetStockQuery(string Sku);
 
-internal sealed record StockDetails(string Sku, string Name, uint OnHand, uint Reserved, uint Available);
+internal sealed record StockDetails(string Sku, string Name, uint OnHand, uint Reserved, uint Available,
+    StockReservation[] Reservations);
+
+internal sealed record StockReservation(Guid OrderId, uint Quantity);
 
 internal sealed class GetStockQueryHandler
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
 
-    public GetStockQueryHandler(IDocumentStore documentStore)
+    public GetStockQueryHandler(IWarehouseStore documentStore)
     {
         _documentStore = documentStore;
     }
@@ -28,6 +31,11 @@ internal sealed class GetStockQueryHandler
             return ProductErrors.ProductNotFound(query.Sku);
         }
 
-        return new StockDetails(product.Sku, product.Name, product.Quantity, 0, product.Quantity);
+        StockReservation[] reservations = product.Reservations
+            .OrderBy(reservation => reservation.Key)
+            .Select(reservation => new StockReservation(reservation.Key, reservation.Value))
+            .ToArray();
+
+        return new StockDetails(product.Sku, product.Name, product.Quantity, product.Reserved, product.Available, reservations);
     }
 }

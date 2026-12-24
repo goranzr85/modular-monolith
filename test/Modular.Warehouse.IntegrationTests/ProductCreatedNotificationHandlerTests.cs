@@ -22,7 +22,7 @@ public sealed class ProductCreatedNotificationHandlerTests
     public async Task Consume_WithNewSku_StartsProductStreamAtZeroQuantity()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
 
         string sku = NewSku();
         ProductChangedIntegrationEvent createdEvent = new(sku, "Test Product", "A product used for testing.", 9.99m, 1);
@@ -42,7 +42,7 @@ public sealed class ProductCreatedNotificationHandlerTests
     public async Task Consume_WithAlreadyExistingSku_DoesNotThrowOrDuplicate()
     {
         await using WarehouseTestApp app = await _fixture.CreateAppAsync();
-        IDocumentStore store = app.Services.GetRequiredService<IDocumentStore>();
+        IWarehouseStore store = app.Services.GetRequiredService<IWarehouseStore>();
 
         string sku = NewSku();
         ProductChangedIntegrationEvent createdEvent = new(sku, "Test Product", "A product used for testing.", 9.99m, 1);

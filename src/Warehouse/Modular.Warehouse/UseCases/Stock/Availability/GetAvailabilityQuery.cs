@@ -12,9 +12,9 @@ internal sealed class GetAvailabilityQueryHandler
 {
     private const int MaxSkus = 100;
 
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
 
-    public GetAvailabilityQueryHandler(IDocumentStore documentStore)
+    public GetAvailabilityQueryHandler(IWarehouseStore documentStore)
     {
         _documentStore = documentStore;
     }
@@ -34,7 +34,7 @@ internal sealed class GetAvailabilityQueryHandler
 
         return skus
             .Select(sku => new ProductAvailability(sku, bySku.TryGetValue(sku, out Product? product) && !product.IsDelisted
-                ? StockLabels.For(product.Quantity)
+                ? StockLabels.For(product.Available)
                 : StockLabel.OutOfStock))
             .ToList();
     }

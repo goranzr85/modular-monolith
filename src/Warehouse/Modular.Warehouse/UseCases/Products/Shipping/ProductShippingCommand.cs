@@ -26,13 +26,13 @@ internal sealed record ProductShippingCommand(string Sku, uint Quantity, Guid Or
 
 internal sealed class ProductShippingCommandHandler
 {
-    private readonly IDocumentStore _documentStore;
+    private readonly IWarehouseStore _documentStore;
     private readonly IProductStreamStore _productStreamStore;
     private readonly TimeProvider _dateTimeProvider;
     private readonly ILogger<ProductShippingCommandHandler> _logger;
     private readonly IValidator<ProductShippingCommand> _validator;
 
-    public ProductShippingCommandHandler(IDocumentStore documentStore,
+    public ProductShippingCommandHandler(IWarehouseStore documentStore,
         IProductStreamStore productStreamStore,
         ILogger<ProductShippingCommandHandler> logger,
         TimeProvider dateTimeProvider,
@@ -65,7 +65,7 @@ internal sealed class ProductShippingCommandHandler
 
         (Product product, IEventStream<Product> stream) = writeContextResult.Value;
 
-        ErrorOr<Unit> decreaseResult = product.DecreaseQuantity(request.Quantity);
+        ErrorOr<Unit> decreaseResult = product.CanDecrease(request.Quantity);
         if (decreaseResult.IsError)
         {
             _logger.LogWarning("Product with SKU: {Sku} does not have enough quantity ({CurrentQuantity}) to ship {Quantity}.", request.Sku, product.Quantity, request.Quantity);

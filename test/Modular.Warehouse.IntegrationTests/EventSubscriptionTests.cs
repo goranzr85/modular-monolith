@@ -86,7 +86,7 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
 
         (IChannel channel, string queue) = await BindAsync();
         string sku = WarehouseTestHelpers.NewSku();
-        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IDocumentStore>(), sku);
+        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IWarehouseStore>(), sku);
 
         ActivityTraceId requestTrace = await ReceiveStockAsync(requests, sku, 5);
         await StartServicesAsync();
@@ -95,7 +95,7 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
             TimeSpan.FromSeconds(30));
 
         Assert.NotNull(published);
-        await using IQuerySession session = _provider.GetRequiredService<IDocumentStore>().QuerySession();
+        await using IQuerySession session = _provider.GetRequiredService<IWarehouseStore>().QuerySession();
         var events = await session.Events.FetchStreamAsync(sku);
         Assert.Equal(events[^1].Id.ToString(), published.BasicProperties.MessageId);
         Assert.Contains(publishes, activity => activity.Links.Any(link => link.Context.TraceId == requestTrace));
@@ -106,7 +106,7 @@ public sealed class EventSubscriptionTests : IAsyncLifetime
     {
         (IChannel channel, string queue) = await BindAsync();
         string sku = WarehouseTestHelpers.NewSku();
-        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IDocumentStore>(), sku);
+        await WarehouseTestHelpers.SeedProductAsync(_provider.GetRequiredService<IWarehouseStore>(), sku);
         await StartServicesAsync();
 
         await _rabbitContainer.ExecAsync(["rabbitmqctl", "stop_app"]);
