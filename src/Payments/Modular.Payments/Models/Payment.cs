@@ -113,6 +113,7 @@ public sealed class Payment : AggregateRoot
         RefundStatus = Models.RefundStatus.Completed;
         RefundCompletedAt = now;
         Plan(GatewayCall.None, null);
+        RaiseEvent(new PaymentRefundedEvent(OrderId, CustomerId, Amount));
     }
 
     internal void FailRefund(DateTimeOffset now)

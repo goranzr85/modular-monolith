@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
-using Modular.Notifications.Infrastructure.NotificationSenders;
+using Modular.Notifications.Infrastructure;
 using RabbitMQ.Client;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -44,27 +44,34 @@ public sealed class NotificationDatabaseFixture : IAsyncLifetime
     private readonly RabbitMqContainer _rabbitContainer = new RabbitMqBuilder("rabbitmq:4-management-alpine")
         .Build();
 
+    internal Mailpit Mailpit { get; } = new();
+
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(_postgresContainer.StartAsync(), _rabbitContainer.StartAsync());
+        await Task.WhenAll(_postgresContainer.StartAsync(), _rabbitContainer.StartAsync(), Mailpit.StartAsync());
 
         await using NotificationTestApp app = await CreateAppAsync();
         await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
     }
 
-    public async Task<NotificationTestApp> CreateAppAsync()
+    public async Task<NotificationTestApp> CreateAppAsync(TimeProvider? clock = null, int? smtpPort = null)
     {
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:eshop"] = _postgresContainer.GetConnectionString()
+                ["ConnectionStrings:eshop"] = _postgresContainer.GetConnectionString(),
+                ["Email:Host"] = Mailpit.Host,
+                ["Email:Port"] = (smtpPort ?? Mailpit.SmtpPort).ToString(),
+                ["Email:From"] = "shop@eshop.test",
+                ["Email:ShopUrl"] = "http://localhost:4200"
             })
             .Build();
 
         ServiceCollection services = new();
         services.AddLogging();
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(clock ?? TimeProvider.System);
+        services.AddSingleton(configuration);
         services.RegisterNotificationsModule(configuration);
 
         // Registered directly (rather than via RegisterNotificationsBackgroundJobs) to avoid pulling in
@@ -72,7 +79,7 @@ public sealed class NotificationDatabaseFixture : IAsyncLifetime
         // doesn't rebind per DI container, so a later test's container touching Quartz-registered services
         // throws ObjectDisposedException once an earlier test's container has been disposed.
         // ProcessInboxMessagesJob is invoked directly in tests, not through the Quartz scheduler.
-        services.AddScoped<INotificationSender, EmailNotificationsSender>();
+        services.AddEmailSender();
 
         ConnectionFactory factory = new() { Uri = new Uri(_rabbitContainer.GetConnectionString()) };
         IConnection connection = await factory.CreateConnectionAsync();
@@ -100,6 +107,7 @@ public sealed class NotificationDatabaseFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        await Mailpit.DisposeAsync();
         await _rabbitContainer.DisposeAsync();
         await _postgresContainer.DisposeAsync();
     }

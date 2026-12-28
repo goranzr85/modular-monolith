@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Modular.Common.Messaging;
 using Modular.Notifications.Customers;
 using Modular.Notifications.Orders;
+using Modular.Notifications.Payments;
 
 namespace Modular.Notifications;
 public static class ServiceRegistration
@@ -29,10 +30,17 @@ public static class ServiceRegistration
     {
         services.AddScoped<MessageContext>();
         services.AddScoped<CustomerEventsHandler>();
+        services.AddScoped<Inbox>();
+        services.AddScoped<OrderPaidNotificationHandler>();
         services.AddScoped<OrderShippedNotificationHandler>();
+        services.AddScoped<OrderCanceledNotificationHandler>();
+        services.AddScoped<PaymentRefundedNotificationHandler>();
 
         services.AddHostedService<RabbitMqConsumerHostedService<CustomerEventsHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<OrderPaidNotificationHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<OrderShippedNotificationHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<OrderCanceledNotificationHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<PaymentRefundedNotificationHandler>>();
 
         return services;
     }

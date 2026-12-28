@@ -8,8 +8,19 @@ public static class ServiceRegistrations
 {
     public static IServiceCollection RegisterNotificationsBackgroundJobs(this IServiceCollection services, TimeSpan? jobInterval = null)
     {
-        services.AddScoped<INotificationSender, EmailNotificationsSender>();
+        services.AddEmailSender();
         services.RegisterQuartz(jobInterval ?? TimeSpan.FromSeconds(2));
+
+        return services;
+    }
+
+    internal static IServiceCollection AddEmailSender(this IServiceCollection services)
+    {
+        services.AddOptions<EmailSettings>()
+            .BindConfiguration(EmailSettings.Section)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<INotificationSender, EmailNotificationsSender>();
 
         return services;
     }
@@ -22,7 +33,7 @@ public static class ServiceRegistrations
 
             configure.AddJob<ProcessInboxMessagesJob>(jobKey, job =>
             {
-                job.WithDescription("Process outbox messages for the catalog module")
+                job.WithDescription("Send emails for the messages in the notifications inbox")
                     .Build();
             })
             .AddTrigger(trigger => trigger.ForJob(jobKey)
