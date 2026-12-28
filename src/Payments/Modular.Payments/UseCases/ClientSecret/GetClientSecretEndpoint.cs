@@ -27,6 +27,7 @@ public sealed class GetClientSecretEndpoint : ICarterModule
         .Produces(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
         .Produces(StatusCodes.Status409Conflict)
+        .TraceOrder("orderId")
         .RequireAuthorization(policy => policy.RequireCustomer(Permissions.PaymentOwn));
     }
 }

@@ -16,6 +16,7 @@ using Modular.Warehouse.UseCases.Products.Models;
 using Modular.Warehouse.UseCases.Products.Receiving;
 using Modular.Warehouse.UseCases.Reservations.Release;
 using Modular.Warehouse.UseCases.Reservations.Reserve;
+using Modular.Warehouse.UseCases.Reservations.Ship;
 using Modular.Warehouse.UseCases.Stock.Availability;
 using Modular.Warehouse.UseCases.Stock.Get;
 using Modular.Warehouse.UseCases.Stock.List;
@@ -46,9 +47,11 @@ public static class ServiceRegistration
         services.AddScoped<ProductChangedNotificationHandler>();
         services.AddScoped<ReserveStockHandler>();
         services.AddScoped<ReleaseStockHandler>();
+        services.AddScoped<ShipStockHandler>();
         services.AddHostedService<RabbitMqConsumerHostedService<ProductChangedNotificationHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<ReserveStockHandler>>();
         services.AddHostedService<RabbitMqConsumerHostedService<ReleaseStockHandler>>();
+        services.AddHostedService<RabbitMqConsumerHostedService<ShipStockHandler>>();
 
         string? connectionString = configuration.GetConnectionString("eshop");
 

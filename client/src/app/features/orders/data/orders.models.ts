@@ -6,6 +6,8 @@ export type OrderState = (typeof ORDER_STATES)[number];
 
 export type CancellationReason = 'OutOfStock' | 'PaymentExpired' | 'CanceledByCustomer' | 'CanceledByOperator';
 
+export const ORDERS_TO_SHIP: { state: OrderState } = { state: 'Paid' };
+
 export const ORDER_STATE_LABELS: Record<OrderState, string> = {
   Placed: 'Placed',
   AwaitingPayment: 'Awaiting payment',
@@ -20,6 +22,10 @@ export const CANCELLATION_REASON_LABELS: Record<CancellationReason, string> = {
   CanceledByCustomer: 'Canceled by the customer',
   CanceledByOperator: 'Canceled by an operator',
 };
+
+export function canBeShipped(state: OrderState): boolean {
+  return state === 'Paid';
+}
 
 export function canBeCanceled(state: OrderState): boolean {
   return state !== 'Shipped' && state !== 'Canceled';

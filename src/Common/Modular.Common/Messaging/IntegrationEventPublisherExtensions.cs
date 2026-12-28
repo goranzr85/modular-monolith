@@ -10,6 +10,10 @@ public static class IntegrationEventPublisherExtensions
     public static async Task PublishUntilConfirmedAsync(this IIntegrationEventPublisher publisher, object message, Guid messageId,
         string? causationTraceParent, ILogger logger, CancellationToken cancellationToken)
     {
+        using IDisposable? orderScope = message is IOrderMessage orderMessage
+            ? OrderTracing.BeginLogScope(logger, orderMessage.OrderId)
+            : null;
+
         while (true)
         {
             try

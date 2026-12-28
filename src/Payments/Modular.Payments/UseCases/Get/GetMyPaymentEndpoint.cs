@@ -24,6 +24,7 @@ public sealed class GetMyPaymentEndpoint : ICarterModule
         .WithTags(Constants.EndpointTag)
         .Produces(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
+        .TraceOrder("orderId")
         .RequireAuthorization(policy => policy.RequireCustomer(Permissions.PaymentOwn));
     }
 }

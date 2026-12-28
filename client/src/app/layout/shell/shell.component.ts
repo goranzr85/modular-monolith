@@ -1,24 +1,28 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { EMPTY, catchError, filter, map, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
+import { ORDERS_TO_SHIP } from '../../features/orders/data/orders.models';
 import { PaymentsService } from '../../features/payments/data/payments.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 
 interface NavItem {
   label: string;
   path: string;
+  queryParams?: Params;
   permissions: readonly string[];
 }
+
+const SAME_AREA: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' };
 
 const FAILED_REFUNDS = '/console/refunds';
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Catalog', path: '/console/catalog', permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
   { label: 'Customers', path: '/console/customers', permissions: [PERMISSIONS.customer.view] },
-  { label: 'Orders', path: '/console/orders', permissions: [PERMISSIONS.order.view] },
+  { label: 'Orders', path: '/console/orders', queryParams: ORDERS_TO_SHIP, permissions: [PERMISSIONS.order.view] },
   { label: 'Failed refunds', path: FAILED_REFUNDS, permissions: [PERMISSIONS.payment.view] },
   { label: 'Warehouse', path: '/console/warehouse', permissions: [PERMISSIONS.warehouse.update] },
 ];
@@ -39,6 +43,8 @@ const NAV_ITEMS: NavItem[] = [
             @for (item of visibleNavItems(); track item.path) {
               <a
                 [routerLink]="item.path"
+                [queryParams]="item.queryParams"
+                [routerLinkActiveOptions]="sameArea"
                 routerLinkActive="bg-accent-soft text-accent"
                 class="rounded-md px-3 py-1.5 text-sm font-medium text-text-muted hover:text-text hover:bg-bg transition-colors"
               >
@@ -76,6 +82,7 @@ export class ShellComponent {
   protected readonly auth = inject(AuthService);
   private readonly payments = inject(PaymentsService);
 
+  protected readonly sameArea = SAME_AREA;
   protected readonly failedRefundsPath = FAILED_REFUNDS;
   protected readonly failedRefunds = toSignal(
     inject(Router).events.pipe(

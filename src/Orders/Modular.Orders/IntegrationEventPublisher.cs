@@ -5,6 +5,7 @@ using Marten;
 using Marten.Subscriptions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Modular.Common;
 using Modular.Common.Events;
 using Modular.Common.Messaging;
 using Modular.Orders.IntegrationEvents;
@@ -31,11 +32,14 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
 
         foreach (IEvent @event in page.Events)
         {
+            using IDisposable step = OrderTracing.Start(logger, "order event publish", @event.StreamId);
+
             object? message = @event.Data switch
             {
                 OrderPlaced placed => new ReserveStock(placed.OrderId,
                     placed.Items.Select(item => new ReserveStockItem(item.Sku, item.Quantity)).ToArray()),
                 OrderStockReserved reserved => await RequestPaymentAsync(reserved, operations, cancellationToken),
+                OrderShipped shipped => await DescribeAsync(shipped, operations, cancellationToken),
                 OrderCanceled canceled => await DescribeAsync(canceled, operations, cancellationToken),
                 _ => null
             };
@@ -68,6 +72,24 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
 
         return new OrderCanceledIntegrationEvent(order.Id, order.CustomerId, canceled.Reason, canceled.MissingSkus, order.WasPaid,
             order.Items.Select(item => new OrderedItem(item.Sku, item.Name, item.Price, item.Quantity)).ToArray(), order.Total);
+    }
+
+    private static async Task<OrderShippedIntegrationEvent> DescribeAsync(OrderShipped shipped, IDocumentOperations operations,
+        CancellationToken cancellationToken)
+    {
+        Order order = await LoadAsync(shipped.OrderId, operations, cancellationToken);
+        ShippingAddress? address = order.ShippingAddress;
+
+        return new OrderShippedIntegrationEvent
+        {
+            OrderId = order.Id,
+            CustomerId = order.CustomerId,
+            ShippedDate = DateOnly.FromDateTime(shipped.OccurredAt.UtcDateTime),
+            Products = order.Items.Select(item => (item.Name, item.Quantity, Price.FromPersistedValue(item.Price))).ToArray(),
+            TotalAmounts = Price.FromPersistedValue(order.Total),
+            Recipient = order.Recipient,
+            ShippingAddress = address is null ? null : new ShippedTo(address.Street, address.City, address.State, address.Zip)
+        };
     }
 
     private static async Task<RequestPayment> RequestPaymentAsync(OrderStockReserved reserved, IDocumentOperations operations,

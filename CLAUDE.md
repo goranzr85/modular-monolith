@@ -142,7 +142,8 @@ One stream per order: `OrderPlaced`, `OrderStockReserved`, `OrderPaid`, `OrderSh
 `Order` decide and return an event or an error; only `Apply` changes state. Append through `OrderTransaction`, which
 computes `Order` from the stream and decides again after a collision, so the first recorded change wins and the other
 gets 409. `OrderView` is the inline document for the screens; do not decide on it. `OrderPaid` is listed as unpublished
-until slice 9 adds its email, and nothing appends `OrderShipped` before slice 8.
+until slice 9 adds its email. An operator ships a paid order with `POST /api/orders/{id}/ship`. The list sorts paid
+orders oldest first and all others newest first.
 
 `POST /api/my/orders` takes the order id from the client: the same id from the same customer returns the existing order
 (200), and changed prices give 409 with `prices` in the Problem Details. `CheckWaitingOrdersJob` runs every minute,
@@ -153,12 +154,21 @@ In the client, `PendingOrderService` holds the order id from checkout until the 
 ordered quantities out of the cart, once the stock was reserved. Read a shopper's order through `MyOrdersService.get`,
 which calls it. `OrderPaymentComponent` offers to pay only while the payment, not the order, says `AwaitingPayment`.
 
+### Tracing an order
+
+Every span and log entry about an order carries `order.id`, through `OrderTracing` (`Modular.Common`). A message about an
+order implements `IOrderMessage`, and the publisher and the consumer host then tag it by themselves. An endpoint with an
+order id in its route calls `.TraceOrder("<route parameter>")`, and a job wraps its work on one order in
+`OrderTracing.Start`. `OrderIdProcessor` (ServiceDefaults) copies the tag to child spans such as database calls.
+
 ### Reservations
 
 `ReserveStock` reserves a whole order or nothing. One transaction writes to two kinds of streams: the order's own
 (key = order id; `ReservationMade`, `ReservationRejected` or `ReservationClosed`, which is how repeated and late
 messages are recognized) and each product's (key = SKU; `ProductReserved`, `ProductReservationReleased`), so orders
-competing for the same product collide and `StockTransaction` decides again. `OrderCanceledIntegrationEvent` releases it.
+competing for the same product collide and `StockTransaction` decides again. `OrderCanceledIntegrationEvent` releases it,
+and `OrderShippedIntegrationEvent` lowers on hand as well (`ReservedProductShipped`). Both close the reservation, so a
+repeated message changes nothing; a shipment without an active reservation throws.
 Decide on `stream.Aggregate` from `FetchForWriting`, not on a document loaded earlier, and never change it before
 appending.
 

@@ -49,6 +49,7 @@ internal sealed class CheckWaitingOrdersJob : IJob
 
         foreach (Guid orderId in stuck)
         {
+            using IDisposable? orderScope = OrderTracing.BeginLogScope(_logger, orderId);
             _logger.LogError("Order {OrderId} has waited for its stock for more than {Minutes} minutes.", orderId, LongestReservation.TotalMinutes);
         }
 
@@ -65,6 +66,8 @@ internal sealed class CheckWaitingOrdersJob : IJob
 
     private async Task ExpireAsync(Guid orderId, CancellationToken cancellationToken)
     {
+        using IDisposable step = OrderTracing.Start(_logger, "order expire", orderId);
+
         try
         {
             ErrorOr<Unit> result = await _cancelOrder.Handle(new CancelOrderCommand(orderId, CancellationReason.PaymentExpired), cancellationToken);

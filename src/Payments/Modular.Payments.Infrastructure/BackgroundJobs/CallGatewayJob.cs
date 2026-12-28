@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Modular.Common;
 using Modular.Payments.Gateway;
 using Modular.Payments.Models;
 using Quartz;
@@ -30,25 +31,27 @@ internal sealed class CallGatewayJob : IJob
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
 
-        List<Guid> due = await _dbContext.Payments
+        var due = await _dbContext.Payments
             .AsNoTracking()
             .Where(p => p.NextCall != GatewayCall.None && p.NextCallAt <= now)
             .OrderBy(p => p.NextCallAt)
             .ThenBy(p => p.Id)
             .Take(BatchSize)
-            .Select(p => p.Id)
+            .Select(p => new { p.Id, p.OrderId })
             .ToListAsync(cancellationToken);
 
-        foreach (Guid paymentId in due)
+        foreach (var payment in due)
         {
+            using IDisposable step = OrderTracing.Start(_logger, "payment gateway call", payment.OrderId);
+
             try
             {
-                await CallAsync(paymentId, cancellationToken);
+                await CallAsync(payment.Id, cancellationToken);
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning(ex, "Calling the gateway for payment {PaymentId} failed; it is tried again later.", paymentId);
-                await PostponeAsync(paymentId, cancellationToken);
+                _logger.LogWarning(ex, "Calling the gateway for payment {PaymentId} failed; it is tried again later.", payment.Id);
+                await PostponeAsync(payment.Id, cancellationToken);
             }
         }
     }

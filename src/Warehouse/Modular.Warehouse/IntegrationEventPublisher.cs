@@ -44,7 +44,7 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             }
             else if (@event.Data is not (ProductCreated or ProductDetailsChanged or ProductDelisted
                 or ProductReceived or IncreasedProductQuantity or DecreasedProductQuantity
-                or ProductReserved or ProductReservationReleased or ReservationClosed))
+                or ProductReserved or ProductReservationReleased or ReservedProductShipped or ReservationClosed))
             {
                 string eventType = @event.Data.GetType().Name;
                 logger.LogError("Event {EventId} of type {EventType} has no integration event mapping; recorded as failed.",

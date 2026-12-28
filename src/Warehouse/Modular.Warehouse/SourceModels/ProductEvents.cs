@@ -14,4 +14,6 @@ public sealed record ProductDelisted(string Sku, DateTimeOffset OccuredOnUtc);
 
 public sealed record ProductReserved(string Sku, Guid OrderId, uint Quantity, DateTimeOffset OccuredOnUtc);
 
+public sealed record ReservedProductShipped(string Sku, Guid OrderId, uint Quantity, DateTimeOffset OccuredOnUtc);
+
 public sealed record ProductReservationReleased(string Sku, Guid OrderId, DateTimeOffset OccuredOnUtc);

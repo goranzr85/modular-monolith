@@ -164,6 +164,10 @@ public sealed class RabbitMqConsumerHostedService<TConsumer> : BackgroundService
             return;
         }
 
+        using IDisposable? orderScope = message is IOrderMessage orderMessage
+            ? OrderTracing.Continue(_logger, orderMessage.OrderId)
+            : null;
+
         int maxAttempts = _retryDelays.Count + 1;
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++)

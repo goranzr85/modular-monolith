@@ -2,16 +2,17 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { EMPTY, Subscription, catchError, repeat, takeWhile } from 'rxjs';
+import { EMPTY, Observable, Subscription, catchError, repeat, takeWhile } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
+import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { PAYMENT_STATUS_LABELS, PaymentDetails, REFUND_STATUS_LABELS, isRefundOpen } from '../../payments/data/payments.models';
 import { PaymentsService } from '../../payments/data/payments.service';
 import { CancelOrderComponent } from '../cancel-order/cancel-order.component';
-import { CANCELLATION_REASON_LABELS, ORDER_STATE_LABELS, OrderDetails, canBeCanceled } from '../data/orders.models';
+import { CANCELLATION_REASON_LABELS, ORDERS_TO_SHIP, ORDER_STATE_LABELS, OrderDetails, canBeCanceled, canBeShipped } from '../data/orders.models';
 import { OrdersService } from '../data/orders.service';
 import { OrderItemsComponent } from '../order-items/order-items.component';
 
@@ -19,15 +20,15 @@ const REFUND_POLLING = 2_000;
 
 @Component({
   selector: 'app-order-detail',
-  imports: [CurrencyPipe, DatePipe, RouterLink, BannerComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent],
+  imports: [CurrencyPipe, DatePipe, RouterLink, BannerComponent, ButtonComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/console/orders" class="text-sm text-text-muted hover:text-text">&larr; Orders</a>
+    <a routerLink="/console/orders" [queryParams]="ordersToShip" class="text-sm text-text-muted hover:text-text">&larr; Orders</a>
 
     @if (loadError(); as msg) {
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
     }
-    @if (cancelError(); as msg) {
+    @if (actionError(); as msg) {
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
     }
 
@@ -83,6 +84,9 @@ const REFUND_POLLING = 2_000;
 
       <app-order-items class="mt-4 block" [order]="o" />
 
+      @if (canShip()) {
+        <button app-button type="button" class="mt-4" [loading]="shipping()" [disabled]="canceling()" (click)="ship()">Confirm shipment</button>
+      }
       @if (canCancel()) {
         <app-cancel-order class="mt-4 block" [canceling]="canceling()" [refunded]="o.state === 'Paid'" (confirmed)="cancel()" />
       }
@@ -108,10 +112,17 @@ export class OrderDetailComponent {
   protected readonly paymentLabels = PAYMENT_STATUS_LABELS;
   protected readonly refundLabels = REFUND_STATUS_LABELS;
   protected readonly loadError = signal<string | null>(null);
-  protected readonly cancelError = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
   protected readonly canceling = signal(false);
+  protected readonly shipping = signal(false);
+  protected readonly ordersToShip = ORDERS_TO_SHIP;
 
   protected readonly canViewCustomer = computed(() => this.auth.hasPermission(PERMISSIONS.customer.view));
+  protected readonly canShip = computed(() => {
+    const order = this.order();
+
+    return order !== null && canBeShipped(order.state) && this.auth.hasPermission(PERMISSIONS.order.ship);
+  });
   protected readonly canCancel = computed(() => {
     const order = this.order();
 
@@ -143,27 +154,36 @@ export class OrderDetailComponent {
       untracked(() => {
         this.order.set(null);
         this.payment.set(null);
-        this.cancelError.set(null);
+        this.actionError.set(null);
         this.load();
       });
     });
   }
 
+  protected ship(): void {
+    this.shipping.set(true);
+    this.change(this.ordersService.ship(this.id()));
+  }
+
   protected cancel(): void {
-    this.cancelError.set(null);
     this.canceling.set(true);
-    this.ordersService
-      .cancel(this.id())
+    this.change(this.ordersService.cancel(this.id()));
+  }
+
+  private change(request: Observable<unknown>): void {
+    this.actionError.set(null);
+    request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterCancel(null),
-        error: (error) => this.afterCancel(extractErrorMessage(error)),
+        next: () => this.afterChange(null),
+        error: (error) => this.afterChange(extractErrorMessage(error)),
       });
   }
 
-  private afterCancel(error: string | null): void {
-    this.cancelError.set(error);
+  private afterChange(error: string | null): void {
+    this.actionError.set(error);
     this.canceling.set(false);
+    this.shipping.set(false);
     this.load();
   }
 

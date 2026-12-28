@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
+import { ORDERS_TO_SHIP } from '../../features/orders/data/orders.models';
 
 interface HomeCard {
   title: string;
   description: string;
   path: string;
+  queryParams?: Params;
   permissions: readonly string[];
 }
 
@@ -25,8 +27,9 @@ const CARDS: HomeCard[] = [
   },
   {
     title: 'Orders',
-    description: 'Look up orders and their state.',
+    description: 'Ship paid orders and look up the others.',
     path: '/console/orders',
+    queryParams: ORDERS_TO_SHIP,
     permissions: [PERMISSIONS.order.view],
   },
   {
@@ -51,6 +54,7 @@ const CARDS: HomeCard[] = [
         @for (card of visibleCards(); track card.path) {
           <a
             [routerLink]="card.path"
+            [queryParams]="card.queryParams"
             class="app-card block p-5 transition-colors hover:border-accent"
           >
             <h2 class="font-medium text-text">{{ card.title }}</h2>

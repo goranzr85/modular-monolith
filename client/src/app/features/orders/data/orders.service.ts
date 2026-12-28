@@ -20,6 +20,10 @@ export class OrdersService {
     return this.http.get<OrderDetails>(`${this.baseUrl}/${id}`);
   }
 
+  ship(id: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/${id}/ship`, null);
+  }
+
   cancel(id: string): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/${id}/cancel`, null);
   }
