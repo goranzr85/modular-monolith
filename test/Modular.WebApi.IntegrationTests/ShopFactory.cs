@@ -20,6 +20,8 @@ public sealed class ShopFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private const string SubjectHeader = "X-Test-Subject";
     private const string EmailHeader = "X-Test-Email";
 
+    private static readonly ILoggerFactory SharedLoggerFactory = LoggerFactory.Create(logging => logging.AddConsole());
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("eshop")
         .Build();
@@ -74,6 +76,7 @@ public sealed class ShopFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:Enabled", "true");
 
         builder.ConfigureTestServices(services => services
+            .AddSingleton(SharedLoggerFactory)
             .AddAuthentication("Test")
             .AddScheme<AuthenticationSchemeOptions, TestSignIn>("Test", _ => { }));
     }
