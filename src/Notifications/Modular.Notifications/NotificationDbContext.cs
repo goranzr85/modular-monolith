@@ -71,6 +71,9 @@ public sealed class NotificationDbContext : DbContext
 
             entity.Property(e => e.ProcessedAt)
                   .IsRequired(false);
+
+            entity.HasIndex(e => e.ReceivedAt)
+                  .HasFilter("\"ProcessedAt\" IS NULL");
         });
     }
 }

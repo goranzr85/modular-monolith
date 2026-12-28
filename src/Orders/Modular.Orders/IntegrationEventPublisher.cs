@@ -39,6 +39,7 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
                 OrderPlaced placed => new ReserveStock(placed.OrderId,
                     placed.Items.Select(item => new ReserveStockItem(item.Sku, item.Quantity)).ToArray()),
                 OrderStockReserved reserved => await RequestPaymentAsync(reserved, operations, cancellationToken),
+                OrderPaid paid => await DescribeAsync(paid, operations, cancellationToken),
                 OrderShipped shipped => await DescribeAsync(shipped, operations, cancellationToken),
                 OrderCanceled canceled => await DescribeAsync(canceled, operations, cancellationToken),
                 _ => null
@@ -48,7 +49,7 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             {
                 await publisher.PublishUntilConfirmedAsync(message, @event.Id, @event.CorrelationId, logger, cancellationToken);
             }
-            else if (@event.Data is not OrderPaid)
+            else
             {
                 string eventType = @event.Data.GetType().Name;
                 logger.LogError("Event {EventId} of type {EventType} has no integration event mapping; recorded as failed.",
@@ -65,20 +66,28 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
         return NullChangeListener.Instance;
     }
 
+    private static async Task<OrderPaidIntegrationEvent> DescribeAsync(OrderPaid paid, IDocumentOperations operations,
+        CancellationToken cancellationToken)
+    {
+        Order order = await LoadAsync(paid.OrderId, operations, cancellationToken);
+
+        return new OrderPaidIntegrationEvent(order.Id, order.CustomerId, Describe(order.Items), order.Total, order.Recipient,
+            Describe(order.ShippingAddress));
+    }
+
     private static async Task<OrderCanceledIntegrationEvent> DescribeAsync(OrderCanceled canceled, IDocumentOperations operations,
         CancellationToken cancellationToken)
     {
         Order order = await LoadAsync(canceled.OrderId, operations, cancellationToken);
 
         return new OrderCanceledIntegrationEvent(order.Id, order.CustomerId, canceled.Reason, canceled.MissingSkus, order.WasPaid,
-            order.Items.Select(item => new OrderedItem(item.Sku, item.Name, item.Price, item.Quantity)).ToArray(), order.Total);
+            Describe(order.Items), order.Total);
     }
 
     private static async Task<OrderShippedIntegrationEvent> DescribeAsync(OrderShipped shipped, IDocumentOperations operations,
         CancellationToken cancellationToken)
     {
         Order order = await LoadAsync(shipped.OrderId, operations, cancellationToken);
-        ShippingAddress? address = order.ShippingAddress;
 
         return new OrderShippedIntegrationEvent
         {
@@ -88,9 +97,15 @@ internal sealed class IntegrationEventPublisher : SubscriptionBase
             Products = order.Items.Select(item => (item.Name, item.Quantity, Price.FromPersistedValue(item.Price))).ToArray(),
             TotalAmounts = Price.FromPersistedValue(order.Total),
             Recipient = order.Recipient,
-            ShippingAddress = address is null ? null : new ShippedTo(address.Street, address.City, address.State, address.Zip)
+            ShippingAddress = Describe(order.ShippingAddress)
         };
     }
+
+    private static OrderedItem[] Describe(OrderItem[] items) =>
+        items.Select(item => new OrderedItem(item.Sku, item.Name, item.Price, item.Quantity)).ToArray();
+
+    private static ShippedTo? Describe(ShippingAddress? address) =>
+        address is null ? null : new ShippedTo(address.Street, address.City, address.State, address.Zip);
 
     private static async Task<RequestPayment> RequestPaymentAsync(OrderStockReserved reserved, IDocumentOperations operations,
         CancellationToken cancellationToken)

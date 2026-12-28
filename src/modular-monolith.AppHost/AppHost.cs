@@ -34,13 +34,22 @@ var rabbitMqPassword = builder.AddParameter(
 var rabbitmq = builder.AddRabbitMQ("rabbitmq", rabbitMqUsername, rabbitMqPassword)
     .WithManagementPlugin();
 
+var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
+    .WithEndpoint(port: 1026, targetPort: 1025, name: "smtp")
+    .WithHttpEndpoint(port: 8026, targetPort: 8025, name: "http")
+    .WithExternalHttpEndpoints();
+
+var smtp = mailpit.GetEndpoint("smtp");
+
 var webapi = builder.AddProject<Projects.Modular_WebApi>("modular-webapi")
     .WithReference(postgresDb)
     .WaitFor(postgresDb)
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq)
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+    .WithEnvironment("Email__Host", smtp.Property(EndpointProperty.Host))
+    .WithEnvironment("Email__Port", smtp.Property(EndpointProperty.Port));
 
 if (isE2E)
 {
@@ -59,6 +68,8 @@ else
     rabbitmq
         .WithDataVolume()
         .WithLifetime(ContainerLifetime.Persistent);
+
+    mailpit.WithLifetime(ContainerLifetime.Persistent);
 }
 
 builder.AddJavaScriptApp("eshop-client", "../../client")

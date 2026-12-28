@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Modular.Common;
+using Modular.Customers.IntegrationEvents;
 using Modular.Notifications.Infrastructure.BackgroundJobs;
 using Modular.Orders.IntegrationEvents;
 using Xunit;
@@ -28,11 +29,16 @@ public sealed class ProcessInboxMessagesJobTests
         await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
         NotificationDbContext dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
 
+        Guid customerId = Guid.NewGuid();
+        await app.Publisher.PublishAsync(new CustomerChanged(customerId, 1, new FullName("John", null, "Doe"),
+            new Address("123 Main St", "Springfield", "IL", "62704"), $"{customerId:N}@example.com", null));
+        Assert.NotNull(await Eventually.WaitForAsync(() => dbContext.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId)));
+
         Guid orderId = Guid.NewGuid();
         OrderShippedIntegrationEvent shippedEvent = new()
         {
             OrderId = orderId,
-            CustomerId = Guid.NewGuid(),
+            CustomerId = customerId,
             ShippedDate = DateOnly.FromDateTime(DateTime.UtcNow),
             Products = [("Widget", 2u, Price.Create(9.99m).Value)],
             TotalAmounts = Price.Create(19.98m).Value,

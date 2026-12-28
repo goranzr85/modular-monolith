@@ -13,7 +13,7 @@ yet, so don't assume it does).
 ## Commands
 
 - Build: `dotnet build modular-monolith.sln`
-- Run the whole system (API + Angular client + Postgres + RabbitMQ + Keycloak via Aspire; needs Docker): `dotnet run --project src/modular-monolith.AppHost`
+- Run the whole system (API + Angular client + Postgres + RabbitMQ + Keycloak + Mailpit via Aspire; needs Docker): `dotnet run --project src/modular-monolith.AppHost`
 - Run the API only (needs Postgres/RabbitMQ/Keycloak reachable via the connection strings/config it expects): `dotnet run --project src/Modular.WebApi`
 - Run all tests (needs Docker, they use Testcontainers): `dotnet test modular-monolith.sln`
 - Run one module's tests: `dotnet test test/Modular.<Module>.IntegrationTests`
@@ -47,7 +47,7 @@ some subset of:
 `RegisterCustomerModule`, `RegisterPaymentsModule`) and wires them up in `Program.cs`. There is no per-module API process — module
 boundaries are enforced by project references and code organization, not by deployment.
 
-`modular-monolith.AppHost` is the Aspire orchestrator (`AppHost.cs`) that spins up Postgres, RabbitMQ, and
+`modular-monolith.AppHost` is the Aspire orchestrator (`AppHost.cs`) that spins up Postgres, RabbitMQ, Mailpit and
 Keycloak (with a bind-mounted realm export under `keycloak-config/`) and runs `Modular.WebApi` and the
 Angular client against them for local dev.
 
@@ -141,8 +141,7 @@ other then waits for it forever once a rolled back append leaves a gap in the ev
 One stream per order: `OrderPlaced`, `OrderStockReserved`, `OrderPaid`, `OrderShipped`, `OrderCanceled`. Methods of
 `Order` decide and return an event or an error; only `Apply` changes state. Append through `OrderTransaction`, which
 computes `Order` from the stream and decides again after a collision, so the first recorded change wins and the other
-gets 409. `OrderView` is the inline document for the screens; do not decide on it. `OrderPaid` is listed as unpublished
-until slice 9 adds its email. An operator ships a paid order with `POST /api/orders/{id}/ship`. The list sorts paid
+gets 409. `OrderView` is the inline document for the screens; do not decide on it. An operator ships a paid order with `POST /api/orders/{id}/ship`. The list sorts paid
 orders oldest first and all others newest first.
 
 `POST /api/my/orders` takes the order id from the client: the same id from the same customer returns the existing order
@@ -184,8 +183,20 @@ later `RequestPayment` is ignored. A payment that succeeds after the cancellatio
 `Completed` can become `Failed`, never the other way.
 
 Change a payment through `PaymentTransaction`, which reloads and decides again after a collision (`xmin` is the
-concurrency token). `Payments:Gateway` accepts only `Fake` until slice 10, and `Fake` is refused in Production, so until
+concurrency token). A completed refund raises `PaymentRefundedEvent`; a failed one is not announced.
+`Payments:Gateway` accepts only `Fake` until slice 10, and `Fake` is refused in Production, so until
 then the host does not start there. `Stripe.net` is referenced but not used yet.
+
+### Emails
+
+Notifications stores `OrderPaid`, `OrderShipped`, `OrderCanceled` and `PaymentRefunded` in its inbox (`Inbox`, keyed by message id),
+one consumer class per message. `ProcessInboxMessagesJob` sends one email per row with `EmailNotificationsSender` (MailKit) and saves
+after each. An unknown customer or an SMTP error postpones the row (`NextAttemptAt`, pauses from 2 seconds to 5 minutes); after
+24 hours, or at once when no email can be made from it, the row gets `ProcessedAt` and `Error` and an error is logged. A new email needs a
+consumer and a case in both switches of `EmailComposer`.
+
+Settings are under `Email` (`Host`, `Port`, `From`, `ShopUrl`). Mailpit listens on 1026 (SMTP) and 8026 (web), not on its
+usual ports, and the e2e tests read emails from `http://localhost:8026`.
 
 ### Testing
 

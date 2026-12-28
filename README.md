@@ -28,12 +28,13 @@ flowchart LR
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
 * **Payments:** one payment per order, paid through a fake gateway for now (**Stripe** comes with slice 10). Canceling a paid order refunds it in full; a background job calls the gateway and repeats the call until it succeeds.
+* **Emails:** the customer gets a plain text email when an order is paid, shipped or canceled and when money is returned. Messages wait in an inbox, and sending is repeated for 24 hours. Locally **Mailpit** catches every email.
 * **Observability:** **OpenTelemetry** tracing and metrics, with trace context propagated across the outbox and message broker. Every span and log entry about an order carries `order.id`.
-* **Local orchestration:** **.NET Aspire** starts the API, client, PostgreSQL, RabbitMQ and Keycloak together.
+* **Local orchestration:** **.NET Aspire** starts the API, client, PostgreSQL, RabbitMQ, Keycloak and Mailpit together.
 
 ## Tech Stack
 
-* **Backend:** .NET 10, ASP.NET Core, Carter, EF Core, Marten, FluentValidation, ErrorOr, Quartz
+* **Backend:** .NET 10, ASP.NET Core, Carter, EF Core, Marten, FluentValidation, ErrorOr, Quartz, MailKit
 * **Frontend:** Angular 22, Tailwind CSS (see [`client/README.md`](client/README.md))
 * **Data & Messaging:** PostgreSQL, RabbitMQ
 * **Identity:** Keycloak (OIDC)
@@ -71,6 +72,10 @@ The Keycloak realm is imported from the repository with two local development us
 | `shopper` | `shopper` | Checkout and their own orders in the storefront, no operator area |
 
 Browsing the storefront and filling the cart need no account. A new shopper registers on the sign-in page and gets the same rights as `shopper`. Orders can be placed, paid with the fake gateway ("Pay" or "Decline"), canceled and refunded. An unpaid order expires after 30 minutes. `operator` ships paid orders in the console, which takes their stock out of the warehouse.
+
+### Emails
+
+No email leaves the machine. Read them in Mailpit at `http://localhost:8026`.
 
 ### Sample data
 
