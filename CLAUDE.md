@@ -133,6 +133,9 @@ daemon runs in `HotCold` mode, events store the correlation id that links the pu
 event id is the message id, and the subscription retries until the broker accepts. A new event must be mapped there or
 listed as unpublished, otherwise it is recorded as failed (`UnpublishedEvent`).
 
+Both stores set `UseMonitoredAdvisoryLock = false`. The monitor of one store keeps a transaction open, and the daemon of the
+other then waits for it forever once a rolled back append leaves a gap in the event sequence, so nothing is published.
+
 ### Orders
 
 One stream per order: `OrderPlaced`, `OrderStockReserved`, `OrderPaid`, `OrderShipped`, `OrderCanceled`. Methods of
