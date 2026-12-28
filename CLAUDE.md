@@ -174,8 +174,8 @@ appending.
 ### Payments
 
 One `Payment` per order, in EF Core. `RequestPayment` creates it, `client-secret` starts it at the gateway, and only a
-`GatewayResult` passed to `GatewayResultRecorder` changes what was paid or refunded. `/fake-result` and
-`ReportFakeRefundsJob` use the recorder today, and the Stripe webhook will in slice 10; never set the status elsewhere.
+`GatewayResult` passed to `GatewayResultRecorder` changes what was paid or refunded. With the fake gateway `/fake-result`
+and `ReportFakeRefundsJob` use the recorder, with Stripe the signed webhook does; never set the status elsewhere.
 
 Consumers never call the gateway. They set `NextCall` (cancel or refund), and `CallGatewayJob` makes the call and repeats
 it with pauses from 2 seconds to 5 minutes. A cancellation for an unknown order is stored as a canceled payment, so a
@@ -184,8 +184,14 @@ later `RequestPayment` is ignored. A payment that succeeds after the cancellatio
 
 Change a payment through `PaymentTransaction`, which reloads and decides again after a collision (`xmin` is the
 concurrency token). A completed refund raises `PaymentRefundedEvent`; a failed one is not announced.
-`Payments:Gateway` accepts only `Fake` until slice 10, and `Fake` is refused in Production, so until
-then the host does not start there. `Stripe.net` is referenced but not used yet.
+`Payments:Gateway` is `Fake` (default, refused in Production) or `Stripe`, which needs `Stripe:SecretKey`, `PublishableKey`
+and `WebhookSecret`. Only the services and routes of the chosen gateway are registered. `POST /api/payments/webhook` is anonymous;
+the signature is its authentication. It reads only ids and statuses, so an event of another API version is accepted.
+`GET /api/my/payments/{id}` returns `stripePublishableKey`, which tells the client which form to show.
+
+The order id is the idempotency key of the PaymentIntent. A refund has none, because Stripe also replays stored errors;
+a repeated refund is refused as `charge_already_refunded` and the known one is looked up. Tests replace `IStripeClient`
+and never call Stripe. `docs/stripe.md` has the local setup and the checklist by hand.
 
 ### Emails
 

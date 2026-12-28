@@ -8,7 +8,10 @@ namespace Modular.Payments.UseCases.Get;
 internal sealed record GetPaymentQuery(Guid OrderId, Guid? CustomerId = null);
 
 internal sealed record PaymentDetails(Guid Id, Guid OrderId, decimal Amount, PaymentStatus Status, DateTimeOffset? PaidAt,
-    RefundStatus? RefundStatus, DateTimeOffset? RefundCompletedAt, DateTimeOffset? RefundFailedAt);
+    RefundStatus? RefundStatus, DateTimeOffset? RefundCompletedAt, DateTimeOffset? RefundFailedAt)
+{
+    public string? StripePublishableKey { get; init; }
+}
 
 internal sealed class GetPaymentQueryHandler
 {

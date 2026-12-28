@@ -1,8 +1,7 @@
 /**
  * RFC 7807 shape returned by every error from every backend endpoint
  * (Modular.Common.ErrorOrExtensions.ToResult / the global exception handler).
- * Only ever one error per response — never a per-field map. See
- * docs/frontend-prd.md Appendix A.
+ * Only ever one error per response — never a per-field map.
  */
 export interface ProblemDetails {
   type?: string;

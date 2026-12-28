@@ -3,8 +3,7 @@
 One Angular app with two parts: the public storefront (`/`, `/products/:sku`, `/cart`, `/checkout`,
 `/orders`, `/orders/:id`)
 and the operator console under `/console`. The API it calls is described in
-[`docs/spec.md`](../docs/spec.md) section 8; [`docs/frontend-prd.md`](../docs/frontend-prd.md)
-is older and no longer matches the product and stock endpoints.
+[`docs/spec.md`](../docs/spec.md) section 8.
 
 ## Stack
 
@@ -110,11 +109,19 @@ is up.
 ## Paying
 
 `OrderPaymentComponent` is the payment part of the order page. It reads
-`/api/my/payments/:id` until the payment is prepared, then shows "Pay" and "Decline"
-for the fake gateway; the Payment Element replaces them in slice 10. The payment can be
-paid before the order knows it. The page then says "Confirming your payment" and does
-not offer to pay again, also after a reload. On a canceled order the component follows
-the refund until it is completed or failed.
+`/api/my/payments/:id` until the payment is prepared. When the answer has a
+`stripePublishableKey`, it shows `CardPaymentComponent`, otherwise "Pay" and "Decline" for
+the fake gateway. The client has no Stripe setting of its own. The payment can be paid
+before the order knows it. The page then says "Confirming your payment" and does not offer
+to pay again, also after a reload. On a canceled order the component follows the refund
+until it is completed or failed.
+
+`CardPaymentComponent` asks for the client secret and reads the payment from Stripe before
+it shows the card form. A payment that already succeeded there, but whose webhook has not
+arrived yet, is reported as `confirmed` instead. `StripeService` loads Stripe.js only when
+a card form is needed. Its release (10.x) belongs to that of `Stripe.net` (53.x), so
+upgrade them together. The card form cannot be tested automatically; check it with the
+list in [`docs/stripe.md`](../docs/stripe.md).
 
 In the console the order shows its payment and refund, "Cancel and refund" cancels a
 paid order, and `/console/refunds` lists failed refunds, with their count in the menu.

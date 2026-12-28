@@ -13,7 +13,7 @@ import { quantityPositive } from '../../../shared/validators/custom-validators';
 type Direction = 'increase' | 'decrease';
 
 /** The one place the backend requires a reason — e.g. a stocktake
- *  correction or damage write-off (docs/frontend-prd.md §2.4.3). */
+ *  correction or damage write-off. */
 @Component({
   selector: 'app-adjust-stock',
   standalone: true,

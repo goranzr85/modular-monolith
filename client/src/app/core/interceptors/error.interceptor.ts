@@ -15,7 +15,7 @@ import { extractErrorMessage } from '../models/problem-details';
  * Deliberately narrow: only toasts the errors no single form/page is the
  * right place to show (auth/network/unexpected-failure). 400/404/409 are
  * left to propagate so the calling component can show `detail` inline next
- * to the field/action it belongs to (docs/frontend-prd.md Appendix A) —
+ * to the field/action it belongs to —
  * toasting those too would double up with that inline message.
  */
 export const SILENT_ERRORS = new HttpContextToken<boolean>(() => false);

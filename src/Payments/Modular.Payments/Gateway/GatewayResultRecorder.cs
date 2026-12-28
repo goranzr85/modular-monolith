@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Modular.Common;
 using Modular.Payments.Models;
 
 namespace Modular.Payments.Gateway;
@@ -38,6 +40,8 @@ internal sealed class GatewayResultRecorder
             return;
         }
 
+        using IDisposable? order = OrderTracing.BeginLogScope(_logger, payment.OrderId);
+
         _logger.LogInformation("The gateway reported {Outcome} for order {OrderId}: payment {Status}, refund {RefundStatus}.",
             result.Outcome, payment.OrderId, payment.Status, payment.RefundStatus);
 
@@ -52,6 +56,11 @@ internal sealed class GatewayResultRecorder
         Payment? payment = await _dbContext.Payments
             .FirstOrDefaultAsync(p => p.GatewayPaymentId == result.GatewayPaymentId, cancellationToken);
         DateTimeOffset now = _timeProvider.GetUtcNow();
+
+        if (payment is not null)
+        {
+            Activity.Current?.SetTag(OrderTracing.OrderIdKey, payment.OrderId.ToString());
+        }
 
         switch (result.Outcome)
         {

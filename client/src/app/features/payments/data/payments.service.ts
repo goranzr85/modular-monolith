@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, switchMap } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { SILENT_ERRORS } from '../../../core/interceptors/error.interceptor';
 import { PagedResult } from '../../../core/models/paged-result';
@@ -29,9 +29,13 @@ export class PaymentsService {
     return this.http.get<PaymentDetails>(`${this.myUrl}/${orderId}`, SILENT);
   }
 
-  payWithFakeGateway(orderId: string, succeeded: boolean): Observable<unknown> {
+  clientSecret(orderId: string): Observable<string> {
     return this.http
-      .post(`${this.myUrl}/${orderId}/client-secret`, null)
-      .pipe(switchMap(() => this.http.post(`${this.myUrl}/${orderId}/fake-result`, { succeeded })));
+      .post<{ clientSecret: string }>(`${this.myUrl}/${orderId}/client-secret`, null)
+      .pipe(map((response) => response.clientSecret));
+  }
+
+  payWithFakeGateway(orderId: string, succeeded: boolean): Observable<unknown> {
+    return this.clientSecret(orderId).pipe(switchMap(() => this.http.post(`${this.myUrl}/${orderId}/fake-result`, { succeeded })));
   }
 }

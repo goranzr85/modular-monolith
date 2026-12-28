@@ -13,4 +13,10 @@ internal static class PaymentErrors
 
     internal static Error NotStarted() =>
         Error.Conflict("Payment.NotStarted", "Ask for the client secret before paying.");
+
+    internal static Error NotContinued() =>
+        Error.Conflict("Payment.NotContinued", "This payment can no longer be continued. Please place the order again.");
+
+    internal static Error BadSignature() =>
+        Error.Validation("Payment.BadSignature", "The signature of the webhook is not valid.");
 }

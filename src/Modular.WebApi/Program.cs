@@ -66,7 +66,7 @@ builder.Services
 
 builder.Services
     .RegisterPaymentsModule(builder.Configuration)
-    .RegisterPaymentsBackgroundJobs(jobInterval);
+    .RegisterPaymentsBackgroundJobs(jobInterval, PaymentSettings.UsesFakeGateway(builder.Configuration));
 
 builder.Services.AddWarehouse(builder.Configuration);
 

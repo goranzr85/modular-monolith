@@ -9,6 +9,7 @@ import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { OrderDetails } from '../../orders/data/orders.models';
 import { PaymentDetails, isRefundOpen } from '../../payments/data/payments.models';
 import { PaymentsService } from '../../payments/data/payments.service';
+import { CardPaymentComponent } from '../card-payment/card-payment.component';
 
 const SECOND = 1_000;
 const FAST_POLLING_TIME = 30 * SECOND;
@@ -17,7 +18,7 @@ const SLOW_POLLING = 10 * SECOND;
 
 @Component({
   selector: 'app-order-payment',
-  imports: [CurrencyPipe, BannerComponent, ButtonComponent],
+  imports: [CurrencyPipe, BannerComponent, ButtonComponent, CardPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error(); as msg) {
@@ -28,7 +29,15 @@ const SLOW_POLLING = 10 * SECOND;
       <p class="mt-3 text-sm text-text" role="status" data-testid="payment">{{ msg }}</p>
     }
 
-    @if (canPay()) {
+    @if (canPay() && publishableKey(); as key) {
+      <app-card-payment
+        [orderId]="order().id"
+        [amount]="order().total"
+        [publishableKey]="key"
+        (confirmed)="confirm()"
+        (refused)="afterPay($event)"
+      />
+    } @else if (canPay()) {
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <button app-button type="button" [loading]="paying()" (click)="pay(true)">Pay</button>
         <button app-button type="button" variant="secondary" [disabled]="paying()" (click)="pay(false)">Decline</button>
@@ -49,6 +58,7 @@ export class OrderPaymentComponent {
   protected readonly paying = signal(false);
   protected readonly error = signal<string | null>(null);
   private readonly isMissing = signal(false);
+  private readonly isConfirmed = signal(false);
 
   private readonly key = computed(() => `${this.order().id} ${this.order().state}`);
   private loading?: Subscription;
@@ -56,14 +66,20 @@ export class OrderPaymentComponent {
   private loadedAt = 0;
 
   protected readonly canPay = computed(
-    () => this.order().state === 'AwaitingPayment' && this.payment()?.status === 'AwaitingPayment' && !this.isTimeUp(),
+    () =>
+      this.order().state === 'AwaitingPayment' &&
+      this.payment()?.status === 'AwaitingPayment' &&
+      !this.isConfirmed() &&
+      !this.isTimeUp(),
   );
+
+  protected readonly publishableKey = computed(() => this.payment()?.stripePublishableKey);
 
   protected readonly message = computed(() => {
     const payment = this.payment();
 
     if (this.order().state === 'AwaitingPayment') {
-      if (payment?.status === 'Paid') {
+      if (payment?.status === 'Paid' || this.isConfirmed()) {
         return 'Confirming your payment…';
       }
 
@@ -91,6 +107,7 @@ export class OrderPaymentComponent {
       this.key();
       untracked(() => {
         this.error.set(null);
+        this.isConfirmed.set(false);
         this.openedAt = Date.now();
         this.load();
       });
@@ -113,7 +130,12 @@ export class OrderPaymentComponent {
       });
   }
 
-  private afterPay(error: string | null): void {
+  protected confirm(): void {
+    this.isConfirmed.set(true);
+    this.changed.emit();
+  }
+
+  protected afterPay(error: string | null): void {
     this.error.set(error);
     this.paying.set(false);
 
