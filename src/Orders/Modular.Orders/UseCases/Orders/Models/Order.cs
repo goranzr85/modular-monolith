@@ -12,6 +12,8 @@ public sealed class Order
     public Guid CustomerId { get; set; }
     public OrderState State { get; set; }
     public OrderItem[] Items { get; set; } = [];
+    public string Recipient { get; set; } = string.Empty;
+    public ShippingAddress? ShippingAddress { get; set; }
     public decimal Total { get; set; }
     public DateTimeOffset? PaymentDeadline { get; set; }
     public bool WasPaid { get; set; }
@@ -45,6 +47,8 @@ public sealed class Order
         Id = placed.OrderId;
         CustomerId = placed.CustomerId;
         Items = placed.Items;
+        Recipient = placed.Recipient;
+        ShippingAddress = placed.ShippingAddress;
         Total = placed.Total;
         State = OrderState.Placed;
     }

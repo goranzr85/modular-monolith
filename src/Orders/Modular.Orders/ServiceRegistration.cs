@@ -14,6 +14,7 @@ using Modular.Orders.UseCases.Orders.List;
 using Modular.Orders.UseCases.Orders.Models;
 using Modular.Orders.UseCases.Orders.PaymentSucceeded;
 using Modular.Orders.UseCases.Orders.Place;
+using Modular.Orders.UseCases.Orders.Ship;
 using Modular.Orders.UseCases.Orders.StockRejected;
 using Modular.Orders.UseCases.Orders.StockReserved;
 using Modular.Orders.UseCases.Products.Changed;
@@ -31,6 +32,7 @@ public static class ServiceRegistration
 
         services.AddScoped<PlaceOrderCommandHandler>();
         services.AddScoped<CancelOrderCommandHandler>();
+        services.AddScoped<ShipOrderCommandHandler>();
         services.AddScoped<GetOrderQueryHandler>();
         services.AddScoped<ListOrdersQueryHandler>();
 

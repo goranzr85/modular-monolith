@@ -51,8 +51,11 @@ internal sealed class ListOrdersQueryHandler
 
         int totalCount = await orders.CountAsync(cancellationToken);
 
-        IReadOnlyList<OrderView> page = await orders
-            .OrderByDescending(order => order.PlacedAt)
+        IOrderedQueryable<OrderView> sorted = query.State is OrderState.Paid
+            ? orders.OrderBy(order => order.PlacedAt)
+            : orders.OrderByDescending(order => order.PlacedAt);
+
+        IReadOnlyList<OrderView> page = await sorted
             .ThenBy(order => order.Id)
             .Skip(paging.Skip)
             .Take(paging.PageSize)

@@ -119,10 +119,15 @@ the refund until it is completed or failed.
 In the console the order shows its payment and refund, "Cancel and refund" cancels a
 paid order, and `/console/refunds` lists failed refunds, with their count in the menu.
 
+## Shipping
+
+The console menu opens `/console/orders?state=Paid`, oldest first: the orders that wait
+for a shipment. The filter lives in the address, and without `state` the list shows every
+order, newest first. "Confirm shipment" on the order ships it with one click. When someone
+canceled it first, the answer is 409 and the page loads the current state.
+
 ## Notable constraints inherited from the backend
 
-- **The console can cancel an order, not ship it.** The list shows every order,
-  newest first; shipping and opening on paid orders come with slice 8.
 - **Customers are read only in the console.** Only shoppers change their details.
 - **Validation errors are single-message.** Every form shows the server's one
   `detail` string in a banner, on top of client-side field validation.

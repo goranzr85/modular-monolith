@@ -26,6 +26,7 @@ public sealed class GetMyOrderEndpoint : ICarterModule
         .WithTags(Constants.EndpointTag)
         .Produces(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
+        .TraceOrder("id")
         .RequireAuthorization(policy => policy.RequireCustomer(Permissions.OrderOwn));
     }
 }

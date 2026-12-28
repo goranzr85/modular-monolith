@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Modular.Common;
 using Modular.Payments.Gateway;
 using Modular.Payments.Models;
 using Quartz;
@@ -10,26 +12,29 @@ internal sealed class ReportFakeRefundsJob : IJob
 {
     private readonly PaymentsDbContext _dbContext;
     private readonly GatewayResultRecorder _recorder;
+    private readonly ILogger<ReportFakeRefundsJob> _logger;
 
-    public ReportFakeRefundsJob(PaymentsDbContext dbContext, GatewayResultRecorder recorder)
+    public ReportFakeRefundsJob(PaymentsDbContext dbContext, GatewayResultRecorder recorder, ILogger<ReportFakeRefundsJob> logger)
     {
         _dbContext = dbContext;
         _recorder = recorder;
+        _logger = logger;
     }
 
     public Task Execute(IJobExecutionContext context) => ReportAsync(context.CancellationToken);
 
     internal async Task ReportAsync(CancellationToken cancellationToken)
     {
-        List<string> refunded = await _dbContext.Payments
+        var refunded = await _dbContext.Payments
             .AsNoTracking()
             .Where(p => p.RefundStatus == RefundStatus.Pending && p.GatewayRefundId != null)
-            .Select(p => p.GatewayPaymentId!)
+            .Select(p => new { p.OrderId, GatewayPaymentId = p.GatewayPaymentId! })
             .ToListAsync(cancellationToken);
 
-        foreach (string gatewayPaymentId in refunded)
+        foreach (var payment in refunded)
         {
-            await _recorder.RecordAsync(new GatewayResult(gatewayPaymentId, GatewayOutcome.RefundCompleted), cancellationToken);
+            using IDisposable step = OrderTracing.Start(_logger, "payment refund report", payment.OrderId);
+            await _recorder.RecordAsync(new GatewayResult(payment.GatewayPaymentId, GatewayOutcome.RefundCompleted), cancellationToken);
         }
     }
 }

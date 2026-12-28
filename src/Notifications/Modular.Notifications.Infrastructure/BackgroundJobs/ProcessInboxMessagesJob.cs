@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Modular.Common;
 using Modular.Common.Messaging;
 using Modular.Notifications.Infrastructure.NotificationSenders;
 using Modular.Orders.IntegrationEvents;
@@ -56,6 +57,7 @@ public sealed class ProcessInboxMessagesJob : IJob
                 continue;
             }
 
+            using IDisposable step = OrderTracing.Start(_logger, "order notification send", orderShippedEvent.OrderId);
             ErrorOr.ErrorOr<Modular.Common.Unit> sendResult = await _notificationSender.SendAsync(orderShippedEvent);
 
             if (sendResult.IsError)

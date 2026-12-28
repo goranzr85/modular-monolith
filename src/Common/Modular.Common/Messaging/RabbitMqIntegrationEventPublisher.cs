@@ -39,6 +39,15 @@ public sealed class RabbitMqIntegrationEventPublisher : IIntegrationEventPublish
         activity?.SetTag("messaging.message.type", messageType.FullName);
         activity?.SetTag("messaging.message.id", messageId);
 
+        Guid? orderId = (message as IOrderMessage)?.OrderId;
+
+        if (orderId is not null)
+        {
+            activity?.SetTag(OrderTracing.OrderIdKey, orderId.ToString());
+        }
+
+        using IDisposable? orderScope = orderId is null ? null : OrderTracing.BeginLogScope(_logger, orderId.Value);
+
         if (activity is not null && causationTraceParent is not null
             && ActivityContext.TryParse(causationTraceParent, traceState: null, isRemote: true, out ActivityContext causationContext))
         {

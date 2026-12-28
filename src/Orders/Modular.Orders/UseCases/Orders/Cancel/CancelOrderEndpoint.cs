@@ -26,6 +26,7 @@ public sealed class CancelOrderEndpoint : ICarterModule
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
         .Produces(StatusCodes.Status409Conflict)
+        .TraceOrder("id")
         .RequireAuthorization(policy => policy.RequirePermission(Permissions.OrderCancel));
     }
 }

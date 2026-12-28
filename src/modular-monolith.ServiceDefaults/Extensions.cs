@@ -78,7 +78,9 @@ public static class Extensions
                     // NpgsqlDataSource under EF Core's UseNpgsql(...), so this needs no per-module changes).
                     .AddNpgsql()
                     .AddSource("Marten")
-                    .AddSource("Modular.Common.Messaging");
+                    .AddSource("Modular.Common.Messaging")
+                    .AddSource("Modular.Common.OrderTracing")
+                    .AddProcessor(new OrderIdProcessor());
             });
 
         builder.AddOpenTelemetryExporters();

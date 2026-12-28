@@ -68,6 +68,8 @@ internal sealed class PlaceOrderCommandHandler
 
     public async Task<ErrorOr<PlacedOrder>> Handle(PlaceOrderCommand command, CancellationToken cancellationToken)
     {
+        using IDisposable? orderScope = OrderTracing.Continue(_logger, command.OrderId);
+
         List<Error> validationErrors = await _validator.GetValidationErrorsAsync(command, cancellationToken);
 
         if (validationErrors.Count > 0)

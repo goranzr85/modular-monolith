@@ -10,7 +10,7 @@ public sealed record OrderCanceledIntegrationEvent(
     string[] MissingSkus,
     bool WasPaid,
     OrderedItem[] Items,
-    decimal Total) : IIntegrationEvent;
+    decimal Total) : IIntegrationEvent, IOrderMessage;
 
 public sealed record OrderedItem(string Sku, string Name, decimal Price, uint Quantity);
 

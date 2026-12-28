@@ -70,6 +70,12 @@ public sealed class Product
         Reservations.Remove(productReservationReleased.OrderId);
     }
 
+    public void Apply(ReservedProductShipped reservedProductShipped)
+    {
+        Quantity -= reservedProductShipped.Quantity;
+        Reservations.Remove(reservedProductShipped.OrderId);
+    }
+
     public ErrorOr<Unit> CanDecrease(uint quantity)
     {
         if (Quantity < quantity)

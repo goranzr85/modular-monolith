@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap, tap } from 'rxjs';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
@@ -23,9 +23,9 @@ import { OrdersService } from '../data/orders.service';
     <div class="mt-4 flex flex-wrap gap-3">
       <input type="search" class="app-input max-w-sm" aria-label="Search orders" placeholder="Search by order number or recipient" (input)="find($event)" />
       <select class="app-input max-w-48" aria-label="Order state" (change)="filter($event)">
-        <option value="">All states</option>
+        <option value="" [selected]="!state()">All states</option>
         @for (option of states; track option) {
-          <option [value]="option">{{ labels[option] }}</option>
+          <option [value]="option" [selected]="option === state()">{{ labels[option] }}</option>
         }
       </select>
     </div>
@@ -73,13 +73,16 @@ import { OrdersService } from '../data/orders.service';
 })
 export class OrderListComponent {
   private readonly ordersService = inject(OrdersService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly state = input(null, { transform: (value: unknown): OrderState | null => ORDER_STATES.find((state) => state === value) ?? null });
 
   protected readonly states = ORDER_STATES;
   protected readonly labels = ORDER_STATE_LABELS;
-  protected readonly page = signal(1);
+  protected readonly page = linkedSignal({ source: this.state, computation: () => 1 });
   protected readonly pageSize = signal(20);
   protected readonly search = signal('');
-  protected readonly state = signal<OrderState | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly orders = toSignal(
@@ -104,7 +107,7 @@ export class OrderListComponent {
   }
 
   protected filter(event: Event): void {
-    this.state.set(((event.target as HTMLSelectElement).value || null) as OrderState | null);
-    this.page.set(1);
+    const state = (event.target as HTMLSelectElement).value || null;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { state } });
   }
 }

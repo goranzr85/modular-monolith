@@ -34,6 +34,7 @@ public sealed class ReportFakeResultEndpoint : ICarterModule
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
         .Produces(StatusCodes.Status409Conflict)
+        .TraceOrder("orderId")
         .RequireAuthorization(policy => policy.RequireCustomer(Permissions.PaymentOwn));
     }
 }
