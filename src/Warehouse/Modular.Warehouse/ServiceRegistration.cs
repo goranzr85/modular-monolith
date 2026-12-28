@@ -62,6 +62,7 @@ public static class ServiceRegistration
             opts.DatabaseSchemaName = "Warehouse";
             opts.Events.DatabaseSchemaName = "Warehouse";
             opts.Events.MetadataConfig.CorrelationIdEnabled = true;
+            opts.Events.UseMonitoredAdvisoryLock = false;
 
             var publisher = new IntegrationEventPublisher(sp);
 

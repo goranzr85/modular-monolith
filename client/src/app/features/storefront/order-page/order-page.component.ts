@@ -14,6 +14,7 @@ import { CancelOrderComponent } from '../../orders/cancel-order/cancel-order.com
 import { CancellationReason, ORDER_STATE_LABELS, OrderDetails, canBeCanceled } from '../../orders/data/orders.models';
 import { OrderItemsComponent } from '../../orders/order-items/order-items.component';
 import { MyOrdersService } from '../data/my-orders.service';
+import { OrderPaymentComponent } from '../order-payment/order-payment.component';
 
 const SECOND = 1_000;
 const FAST_POLLING_TIME = 30 * SECOND;
@@ -30,7 +31,7 @@ const REASONS: Record<CancellationReason, string> = {
 
 @Component({
   selector: 'app-storefront-order-page',
-  imports: [DatePipe, RouterLink, BannerComponent, ButtonComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent],
+  imports: [DatePipe, RouterLink, BannerComponent, ButtonComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent, OrderPaymentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/orders" class="text-sm text-text-muted hover:text-text">&larr; My orders</a>
@@ -53,7 +54,9 @@ const REASONS: Record<CancellationReason, string> = {
           @if (timeLeft(); as left) {
             <p class="mt-1 text-sm text-text">Time left to pay: <b class="tabular-nums" data-testid="time-left">{{ left }}</b></p>
           }
-          <p class="mt-1 text-sm text-text-muted">Paying is not open yet, so the order expires when the time is up.</p>
+        }
+        @if (hasPayment()) {
+          <app-order-payment [order]="o" [isTimeUp]="timeLeft() === null" (changed)="reload()" />
         }
       </section>
 
@@ -66,7 +69,7 @@ const REASONS: Record<CancellationReason, string> = {
       </section>
 
       @if (canCancel()) {
-        <app-cancel-order class="mt-6 block" [canceling]="canceling()" (confirmed)="cancel()" />
+        <app-cancel-order class="mt-6 block" [canceling]="canceling()" [refunded]="o.state === 'Paid'" (confirmed)="cancel()" />
       }
       @if (o.state === 'Canceled') {
         <div class="mt-6"><button app-button type="button" (click)="orderAgain(o)">Order again</button></div>
@@ -101,6 +104,12 @@ export class OrderPageComponent {
     const order = this.order();
 
     return order !== null && canBeCanceled(order.state);
+  });
+
+  protected readonly hasPayment = computed(() => {
+    const order = this.order();
+
+    return order !== null && order.stockReservedAt !== null && (order.state === 'AwaitingPayment' || order.state === 'Canceled');
   });
 
   private readonly millisecondsLeft = computed(() => Date.parse(this.order()?.paymentDeadline ?? '') - this.now());
@@ -153,6 +162,11 @@ export class OrderPageComponent {
         next: () => this.afterCancel(null),
         error: (error) => this.afterCancel(extractErrorMessage(error)),
       });
+  }
+
+  protected reload(): void {
+    this.openedAt = Date.now();
+    this.load();
   }
 
   protected orderAgain(order: OrderDetails): void {

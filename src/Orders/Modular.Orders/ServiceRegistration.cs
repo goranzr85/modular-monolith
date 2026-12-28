@@ -66,6 +66,7 @@ public static class ServiceRegistration
             options.Events.DatabaseSchemaName = Schema;
             options.Events.StreamIdentity = StreamIdentity.AsGuid;
             options.Events.MetadataConfig.CorrelationIdEnabled = true;
+            options.Events.UseMonitoredAdvisoryLock = false;
 
             options.RegisterDocumentType<UnpublishedEvent>();
             options.Schema.For<Product>().UseOptimisticConcurrency(true);
