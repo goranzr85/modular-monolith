@@ -51,6 +51,14 @@ var webapi = builder.AddProject<Projects.Modular_WebApi>("modular-webapi")
     .WithEnvironment("Email__Host", smtp.Property(EndpointProperty.Host))
     .WithEnvironment("Email__Port", smtp.Property(EndpointProperty.Port));
 
+if (!isE2E && builder.Configuration["Payments:Gateway"] == "Stripe")
+{
+    webapi.WithEnvironment("Payments__Gateway", "Stripe")
+        .WithEnvironment("Stripe__SecretKey", StripeParameter("stripe-secret-key"))
+        .WithEnvironment("Stripe__PublishableKey", StripeParameter("stripe-publishable-key"))
+        .WithEnvironment("Stripe__WebhookSecret", StripeParameter("stripe-webhook-secret"));
+}
+
 if (isE2E)
 {
     webapi.WithHttpHealthCheck("/health", endpointName: "https")
@@ -80,3 +88,10 @@ builder.AddJavaScriptApp("eshop-client", "../../client")
     .WithExternalHttpEndpoints();
 
 await builder.Build().RunAsync();
+
+IResourceBuilder<ParameterResource> StripeParameter(string name) => builder.AddParameter(
+    name,
+    value: builder.Configuration[name] is { Length: > 0 } value
+        ? value
+        : throw new InvalidOperationException($"Payments:Gateway is 'Stripe', but '{name}' is not set. See docs/stripe.md."),
+    secret: true);

@@ -1,6 +1,6 @@
 /**
  * Mirrors the backend's per-module Authorization/Permissions.cs files exactly
- * (there is no single UserPolicyConstants.cs on the backend — see docs/frontend-prd.md §3.1).
+ * (there is no single UserPolicyConstants.cs on the backend).
  * These are also the literal Keycloak client-role names expected under the
  * `eshop-public` client's resource_access claim.
  */

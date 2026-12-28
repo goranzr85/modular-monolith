@@ -25,6 +25,7 @@ export interface PaymentDetails {
   refundStatus: RefundStatus | null;
   refundCompletedAt: string | null;
   refundFailedAt: string | null;
+  stripePublishableKey?: string | null;
 }
 
 export interface PaymentListItem {

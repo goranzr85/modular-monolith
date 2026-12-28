@@ -3,7 +3,7 @@ import { AuthService } from '../../core/auth/auth.service';
 
 /**
  * `*appHasPermission="'catalog:create'"` or `*appHasPermission="['catalog:create', 'catalog:update']"`
- * (any-of match). Purely a UX nicety — see docs/frontend-prd.md §3.3: the
+ * (any-of match). Purely a UX nicety: the
  * backend is the real enforcement boundary and returns 403 regardless of
  * what's shown here.
  */

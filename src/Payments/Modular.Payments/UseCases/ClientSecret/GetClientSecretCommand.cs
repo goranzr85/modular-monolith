@@ -45,7 +45,12 @@ internal sealed class GetClientSecretCommandHandler
                 payment.StartAtGateway(created.Id, _timeProvider.GetUtcNow());
             }
 
-            return payment.Status is PaymentStatus.AwaitingPayment ? created!.ClientSecret : PaymentErrors.NotAwaited(payment.Status);
+            if (payment.Status is not PaymentStatus.AwaitingPayment)
+            {
+                return PaymentErrors.NotAwaited(payment.Status);
+            }
+
+            return payment.GatewayPaymentId == created!.Id ? created.ClientSecret : PaymentErrors.NotContinued();
         }, cancellationToken);
     }
 }

@@ -7,7 +7,8 @@ namespace Modular.Payments.Infrastructure;
 
 public static class ServiceRegistrations
 {
-    public static IServiceCollection RegisterPaymentsBackgroundJobs(this IServiceCollection services, TimeSpan? jobInterval = null)
+    public static IServiceCollection RegisterPaymentsBackgroundJobs(this IServiceCollection services, TimeSpan? jobInterval = null,
+        bool usesFakeGateway = true)
     {
         TimeSpan interval = jobInterval ?? TimeSpan.FromSeconds(2);
 
@@ -16,8 +17,12 @@ public static class ServiceRegistrations
             configure.AddRepeatedJob<ProcessOutboxMessagesJob>("PaymentsProcessOutboxMessagesJob",
                 "Process outbox messages for the payments module", interval);
             configure.AddRepeatedJob<CallGatewayJob>("PaymentsCallGatewayJob", "Cancel and refund payments at the gateway", interval);
-            configure.AddRepeatedJob<ReportFakeRefundsJob>("PaymentsReportFakeRefundsJob",
-                "Report the refunds of the fake gateway as completed", interval);
+
+            if (usesFakeGateway)
+            {
+                configure.AddRepeatedJob<ReportFakeRefundsJob>("PaymentsReportFakeRefundsJob",
+                    "Report the refunds of the fake gateway as completed", interval);
+            }
         });
 
         services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);

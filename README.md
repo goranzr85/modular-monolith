@@ -27,15 +27,15 @@ flowchart LR
 * **Module isolation:** modules communicate asynchronously through public integration events.
 * **CQRS without a mediator library:** each use case has its own command and handler, injected directly into the endpoint.
 * **Security:** **Keycloak** authentication with permission-based authorization on the endpoints.
-* **Payments:** one payment per order, paid through a fake gateway for now (**Stripe** comes with slice 10). Canceling a paid order refunds it in full; a background job calls the gateway and repeats the call until it succeeds.
+* **Payments:** one payment per order, by card through **Stripe** in test mode or through a fake gateway, which is the default and needs no account. Only a signed webhook marks a payment as paid. Canceling a paid order refunds it in full; a background job calls the gateway and repeats the call until it succeeds.
 * **Emails:** the customer gets a plain text email when an order is paid, shipped or canceled and when money is returned. Messages wait in an inbox, and sending is repeated for 24 hours. Locally **Mailpit** catches every email.
 * **Observability:** **OpenTelemetry** tracing and metrics, with trace context propagated across the outbox and message broker. Every span and log entry about an order carries `order.id`.
 * **Local orchestration:** **.NET Aspire** starts the API, client, PostgreSQL, RabbitMQ, Keycloak and Mailpit together.
 
 ## Tech Stack
 
-* **Backend:** .NET 10, ASP.NET Core, Carter, EF Core, Marten, FluentValidation, ErrorOr, Quartz, MailKit
-* **Frontend:** Angular 22, Tailwind CSS (see [`client/README.md`](client/README.md))
+* **Backend:** .NET 10, ASP.NET Core, Carter, EF Core, Marten, FluentValidation, ErrorOr, Quartz, MailKit, Stripe.net
+* **Frontend:** Angular 22, Tailwind CSS, Stripe.js (see [`client/README.md`](client/README.md))
 * **Data & Messaging:** PostgreSQL, RabbitMQ
 * **Identity:** Keycloak (OIDC)
 * **Testing:** xUnit, Testcontainers, Vitest, Playwright
@@ -81,7 +81,9 @@ No email leaves the machine. Read them in Mailpit at `http://localhost:8026`.
 
 In development the API fills an empty Catalog with 24 products and images, and an empty Warehouse with stock for them. `Seed:Enabled` turns this on or off, and the API refuses to start with it in Production.
 
-`Payments:Gateway` accepts only `Fake`, which is the default and is refused in Production. The API therefore does not start in Production until the Stripe gateway exists (slice 10).
+### Paying with Stripe
+
+`Payments:Gateway` is `Fake` by default, and the API refuses to start with it in Production. [`docs/stripe.md`](docs/stripe.md) explains how to use Stripe test cards locally with `stripe listen`, and holds the checklist for checking the card form by hand.
 
 **After pulling the new Orders module (slice 6), clear the local Postgres and RabbitMQ volumes once.** Old stock events and the queues of deleted consumers do not fit the new code, and sample data is only written to empty modules. Stop the AppHost, remove the Postgres and RabbitMQ containers, then run `docker volume ls` and `docker volume rm` for the two data volumes of this project.
 

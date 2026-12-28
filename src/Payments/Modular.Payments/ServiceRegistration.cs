@@ -11,6 +11,8 @@ using Modular.Payments.UseCases.FakeResult;
 using Modular.Payments.UseCases.Get;
 using Modular.Payments.UseCases.List;
 using Modular.Payments.UseCases.Request;
+using Modular.Payments.UseCases.Webhook;
+using Stripe;
 
 namespace Modular.Payments;
 
@@ -29,14 +31,27 @@ public static class ServiceRegistration
             })
             .AddInterceptors(sp.GetRequiredService<EventsToOutboxMessagesInterceptors>()));
 
-        services.AddSingleton<FakePaymentGateway>();
-        services.AddSingleton<IPaymentGateway>(sp => sp.GetRequiredService<FakePaymentGateway>());
+        if (PaymentSettings.UsesFakeGateway(configuration))
+        {
+            services.AddSingleton<FakePaymentGateway>();
+            services.AddSingleton<IPaymentGateway>(sp => sp.GetRequiredService<FakePaymentGateway>());
+            services.AddScoped<ReportFakeResultCommandHandler>();
+        }
+        else
+        {
+            StripeSettings stripe = PaymentSettings.StripeSettingsOf(configuration);
+
+            services.AddSingleton(stripe);
+            services.AddSingleton<IStripeClient>(new StripeClient(stripe.SecretKey));
+            services.AddSingleton<IPaymentGateway, StripePaymentGateway>();
+            services.AddScoped<ReceiveWebhookCommandHandler>();
+        }
+
         services.AddScoped<GatewayResultRecorder>();
 
         services.AddScoped<GetPaymentQueryHandler>();
         services.AddScoped<ListPaymentsQueryHandler>();
         services.AddScoped<GetClientSecretCommandHandler>();
-        services.AddScoped<ReportFakeResultCommandHandler>();
 
         return services;
     }
