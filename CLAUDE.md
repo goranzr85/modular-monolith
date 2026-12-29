@@ -7,8 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A learning/reference project demonstrating a **modular monolith** architecture in .NET 10 with an Angular 22
 client (a public storefront and an operator console): asynchronous inter-module communication via an outbox + RabbitMQ, event sourcing (in the Orders and Warehouse
 modules), Aspire for local orchestration, Keycloak-based permissions, and OpenTelemetry. There is no caching
-layer. See `README.md` for the feature list and the roadmap (Serilog does not exist
-yet, so don't assume it does).
+layer. See `README.md` for the feature list and the roadmap.
 
 ## Commands
 
