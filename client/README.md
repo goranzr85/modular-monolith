@@ -75,7 +75,10 @@ background, and only a return from the sign-in page and `authGuard` wait for
 it. Browsing therefore works with Keycloak stopped.
 
 Stock labels come from a second request. When it fails, products are still
-listed, without labels (`SILENT_ERRORS` keeps the failure from showing a toast).
+listed, without labels (`SILENT_ERRORS` keeps a 401 from sending the shopper to the sign-in page).
+
+The component that made a request shows its error next to the action, with `extractErrorMessage`.
+`errorInterceptor` handles only an expired session.
 
 ## Cart and checkout
 

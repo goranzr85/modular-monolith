@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, of, switchMap } from 'rxjs';
@@ -81,6 +81,7 @@ export class CreateProductComponent {
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private image: File | null = null;
 
@@ -131,9 +132,20 @@ export class CreateProductComponent {
       .subscribe({
         next: () => {
           this.notifications.success(`Product ${sku} created.`);
-          this.router.navigateByUrl('/console/catalog');
+
+          if (!this.destroyRef.destroyed) {
+            void this.router.navigateByUrl('/console/catalog');
+          }
         },
-        error: (error) => this.errorMessage.set(extractErrorMessage(error)),
+        error: (error) => {
+          const message = extractErrorMessage(error);
+
+          if (this.destroyRef.destroyed) {
+            this.notifications.error(`Product ${sku} was not created. ${message}`);
+          } else {
+            this.errorMessage.set(message);
+          }
+        },
       });
   }
 }
