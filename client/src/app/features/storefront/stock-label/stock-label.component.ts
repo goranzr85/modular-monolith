@@ -12,7 +12,9 @@ const TEXT: Record<StockLabel, { text: string; classes: string }> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (view(); as v) {
-      <span [class]="'inline-block rounded-full px-2 py-0.5 text-xs font-medium ' + v.classes">{{ v.text }}</span>
+      <span [class]="'inline-block rounded-full px-2 py-0.5 text-xs font-medium ' + v.classes">{{
+        v.text
+      }}</span>
     }
   `,
 })

@@ -4,7 +4,8 @@ export const ORDER_STATES = ['Placed', 'AwaitingPayment', 'Paid', 'Shipped', 'Ca
 
 export type OrderState = (typeof ORDER_STATES)[number];
 
-export type CancellationReason = 'OutOfStock' | 'PaymentExpired' | 'CanceledByCustomer' | 'CanceledByOperator';
+export type CancellationReason =
+  'OutOfStock' | 'PaymentExpired' | 'CanceledByCustomer' | 'CanceledByOperator';
 
 export const ORDERS_TO_SHIP: { state: OrderState } = { state: 'Paid' };
 

@@ -33,7 +33,9 @@ describe('OrderDetailComponent', () => {
   const text = (): string => fixture.nativeElement.textContent;
 
   async function answer(order: OrderDetails): Promise<void> {
-    http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/orders/o-1')).flush(order);
+    http
+      .expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/orders/o-1'))
+      .flush(order);
     await fixture.whenStable();
   }
 
@@ -50,7 +52,10 @@ describe('OrderDetailComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { hasPermission: (permission: string) => permissions().includes(permission) } },
+        {
+          provide: AuthService,
+          useValue: { hasPermission: (permission: string) => permissions().includes(permission) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -72,8 +77,17 @@ describe('OrderDetailComponent', () => {
     await answer(ORDER);
     await click('Cancel order');
     await click('Yes, cancel it');
-    http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/api/orders/o-1/cancel')).flush(null);
-    await answer({ ...ORDER, state: 'Canceled', cancellationReason: 'CanceledByOperator', canceledAt: '2026-12-24T10:05:00Z' });
+    http
+      .expectOne(
+        (request) => request.method === 'POST' && request.url.endsWith('/api/orders/o-1/cancel'),
+      )
+      .flush(null);
+    await answer({
+      ...ORDER,
+      state: 'Canceled',
+      cancellationReason: 'CanceledByOperator',
+      canceledAt: '2026-12-24T10:05:00Z',
+    });
 
     expect(text()).toContain('Canceled by an operator');
     expect(text()).not.toContain('Cancel order');

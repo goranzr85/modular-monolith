@@ -14,7 +14,14 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
 
 @Component({
   selector: 'app-storefront-product-page',
-  imports: [CurrencyPipe, RouterLink, BannerComponent, ButtonComponent, CartQuantityComponent, StockLabelComponent],
+  imports: [
+    CurrencyPipe,
+    RouterLink,
+    BannerComponent,
+    ButtonComponent,
+    CartQuantityComponent,
+    StockLabelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/" class="text-sm text-text-muted hover:text-text">&larr; Products</a>
@@ -26,7 +33,11 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
     @if (product(); as p) {
       <article class="mt-4 grid gap-6 md:grid-cols-2">
         @if (p.imageUrl) {
-          <img [src]="catalog.imageSource(p.imageUrl)" [alt]="p.name" class="app-card aspect-square w-full object-cover" />
+          <img
+            [src]="catalog.imageSource(p.imageUrl)"
+            [alt]="p.name"
+            class="app-card aspect-square w-full object-cover"
+          />
         }
         <div>
           <h1 class="text-xl font-semibold text-text">{{ p.name }}</h1>
@@ -37,11 +48,20 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
           <div class="mt-6 flex items-center gap-4">
             @if (cart.quantity(p.sku) > 0) {
               <app-cart-quantity [sku]="p.sku" [name]="p.name" />
-              <a routerLink="/cart" class="text-sm font-medium text-accent hover:text-accent-hover">View cart</a>
+              <a routerLink="/cart" class="text-sm font-medium text-accent hover:text-accent-hover"
+                >View cart</a
+              >
             } @else if (cart.isFull()) {
               <p class="text-sm text-text-muted">Your cart is full.</p>
             } @else {
-              <button app-button type="button" [disabled]="label() === 'OutOfStock'" (click)="cart.add(p.sku, p.price)">Add to cart</button>
+              <button
+                app-button
+                type="button"
+                [disabled]="label() === 'OutOfStock'"
+                (click)="cart.add(p.sku, p.price)"
+              >
+                Add to cart
+              </button>
             }
           </div>
         </div>
@@ -73,6 +93,8 @@ export class ProductPageComponent {
   );
 
   protected readonly label = toSignal(
-    toObservable(this.sku).pipe(switchMap((sku) => this.availability.labels([sku]).pipe(map((labels) => labels.get(sku))))),
+    toObservable(this.sku).pipe(
+      switchMap((sku) => this.availability.labels([sku]).pipe(map((labels) => labels.get(sku)))),
+    ),
   );
 }

@@ -13,7 +13,10 @@ import { RouterLink } from '@angular/router';
         Your account doesn't hold the permission this page requires. Contact an administrator if you
         believe this is a mistake.
       </p>
-      <a routerLink="/" class="mt-4 inline-block text-sm font-medium text-accent hover:text-accent-hover">
+      <a
+        routerLink="/"
+        class="mt-4 inline-block text-sm font-medium text-accent hover:text-accent-hover"
+      >
         Back to home
       </a>
     </div>

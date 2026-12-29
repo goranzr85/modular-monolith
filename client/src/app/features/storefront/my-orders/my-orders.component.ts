@@ -12,7 +12,14 @@ import { MyOrdersService } from '../data/my-orders.service';
 
 @Component({
   selector: 'app-storefront-my-orders',
-  imports: [CurrencyPipe, DatePipe, RouterLink, BannerComponent, PaginationComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    RouterLink,
+    BannerComponent,
+    PaginationComponent,
+    SkeletonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="text-xl font-semibold text-text">My orders</h1>
@@ -24,15 +31,25 @@ import { MyOrdersService } from '../data/my-orders.service';
     @if (orders(); as result) {
       @if (result.totalCount === 0) {
         <p class="mt-4 text-sm text-text-muted">You have no orders yet.</p>
-        <a routerLink="/" class="mt-2 inline-block text-sm font-medium text-accent hover:text-accent-hover">Browse products</a>
+        <a
+          routerLink="/"
+          class="mt-2 inline-block text-sm font-medium text-accent hover:text-accent-hover"
+          >Browse products</a
+        >
       } @else {
         <ul class="mt-4 divide-y divide-border border-y border-border" data-testid="orders">
           @for (order of result.items; track order.id) {
             <li class="flex flex-wrap items-center gap-4 py-3 text-sm">
-              <a [routerLink]="['/orders', order.id]" class="font-mono font-medium text-accent hover:text-accent-hover">{{ order.number }}</a>
+              <a
+                [routerLink]="['/orders', order.id]"
+                class="font-mono font-medium text-accent hover:text-accent-hover"
+                >{{ order.number }}</a
+              >
               <span class="flex-1 text-text-muted">{{ order.placedAt | date: 'medium' }}</span>
               <span class="text-text">{{ labels[order.state] }}</span>
-              <span class="w-24 text-right tabular-nums text-text">{{ order.total | currency: 'USD' }}</span>
+              <span class="w-24 text-right tabular-nums text-text">{{
+                order.total | currency: 'USD'
+              }}</span>
             </li>
           }
         </ul>

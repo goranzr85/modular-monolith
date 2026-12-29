@@ -23,13 +23,22 @@ type Direction = 'increase' | 'decrease';
     <div class="mx-auto max-w-lg">
       <a routerLink=".." class="text-sm text-text-muted hover:text-text">&larr; Warehouse</a>
       <h1 class="mt-2 text-lg font-semibold text-text">Adjust stock</h1>
-      <p class="mt-1 text-sm text-text-muted">Manual correction, e.g. a stocktake or a damage write-off.</p>
+      <p class="mt-1 text-sm text-text-muted">
+        Manual correction, e.g. a stocktake or a damage write-off.
+      </p>
 
       @if (message(); as m) {
         <div class="mt-4">
-          <app-banner [kind]="m.kind" [message]="m.text" [dismissible]="true" (dismissed)="message.set(null)" />
+          <app-banner
+            [kind]="m.kind"
+            [message]="m.text"
+            [dismissible]="true"
+            (dismissed)="message.set(null)"
+          />
           @if (canRetry()) {
-            <button app-button type="button" variant="secondary" class="mt-2" (click)="submit()">Retry</button>
+            <button app-button type="button" variant="secondary" class="mt-2" (click)="submit()">
+              Retry
+            </button>
           }
         </div>
       }
@@ -50,13 +59,40 @@ type Direction = 'increase' | 'decrease';
         </div>
 
         <app-form-field #skuField label="SKU" [control]="form.controls.sku" [required]="true">
-          <input formControlName="sku" [id]="skuField.fieldId" class="app-input" placeholder="WIDGET-001" />
+          <input
+            formControlName="sku"
+            [id]="skuField.fieldId"
+            class="app-input"
+            placeholder="WIDGET-001"
+          />
         </app-form-field>
-        <app-form-field #qtyField label="Quantity" [control]="form.controls.quantity" [required]="true">
-          <input formControlName="quantity" [id]="qtyField.fieldId" type="number" min="1" step="1" class="app-input" />
+        <app-form-field
+          #qtyField
+          label="Quantity"
+          [control]="form.controls.quantity"
+          [required]="true"
+        >
+          <input
+            formControlName="quantity"
+            [id]="qtyField.fieldId"
+            type="number"
+            min="1"
+            step="1"
+            class="app-input"
+          />
         </app-form-field>
-        <app-form-field #reasonField label="Reason" [control]="form.controls.reason" [required]="true">
-          <input formControlName="reason" [id]="reasonField.fieldId" class="app-input" placeholder="Stocktake correction" />
+        <app-form-field
+          #reasonField
+          label="Reason"
+          [control]="form.controls.reason"
+          [required]="true"
+        >
+          <input
+            formControlName="reason"
+            [id]="reasonField.fieldId"
+            class="app-input"
+            placeholder="Stocktake correction"
+          />
         </app-form-field>
 
         <div class="mt-2 flex justify-end">

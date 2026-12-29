@@ -6,17 +6,12 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-text-muted">
-      <span>
-        Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ totalItems() }}
-      </span>
+      <span> Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ totalItems() }} </span>
 
       <div class="flex items-center gap-3">
         <label class="flex items-center gap-2">
           <span>Rows per page</span>
-          <select
-            class="app-input w-auto py-1"
-            (change)="onPageSizeChange($event)"
-          >
+          <select class="app-input w-auto py-1" (change)="onPageSizeChange($event)">
             @for (size of pageSizeOptions(); track size) {
               <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
             }
@@ -57,9 +52,15 @@ export class PaginationComponent {
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<number>();
 
-  protected totalPages = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.pageSize())));
-  protected rangeStart = computed(() => (this.totalItems() === 0 ? 0 : this.pageIndex() * this.pageSize() + 1));
-  protected rangeEnd = computed(() => Math.min(this.totalItems(), (this.pageIndex() + 1) * this.pageSize()));
+  protected totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalItems() / this.pageSize())),
+  );
+  protected rangeStart = computed(() =>
+    this.totalItems() === 0 ? 0 : this.pageIndex() * this.pageSize() + 1,
+  );
+  protected rangeEnd = computed(() =>
+    Math.min(this.totalItems(), (this.pageIndex() + 1) * this.pageSize()),
+  );
 
   protected onPageSizeChange(event: Event): void {
     const value = Number((event.target as HTMLSelectElement).value);

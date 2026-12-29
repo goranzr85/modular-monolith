@@ -14,7 +14,15 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
 
 @Component({
   selector: 'app-storefront-cart-page',
-  imports: [CurrencyPipe, RouterLink, BannerComponent, ButtonComponent, SkeletonComponent, CartQuantityComponent, StockLabelComponent],
+  imports: [
+    CurrencyPipe,
+    RouterLink,
+    BannerComponent,
+    ButtonComponent,
+    SkeletonComponent,
+    CartQuantityComponent,
+    StockLabelComponent,
+  ],
   providers: [CartContents],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -22,13 +30,19 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
 
     @if (cart.count() === 0) {
       <p class="mt-4 text-sm text-text-muted">Your cart is empty.</p>
-      <a routerLink="/" class="mt-2 inline-block text-sm font-medium text-accent hover:text-accent-hover">Browse products</a>
+      <a
+        routerLink="/"
+        class="mt-2 inline-block text-sm font-medium text-accent hover:text-accent-hover"
+        >Browse products</a
+      >
     } @else {
       @if (contents.errorMessage(); as msg) {
         <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
       }
       @if (contents.hasChangedPrices()) {
-        <div class="mt-4"><app-banner kind="warning" message="Some prices changed since you added these items." /></div>
+        <div class="mt-4">
+          <app-banner kind="warning" message="Some prices changed since you added these items." />
+        </div>
       }
 
       @if (contents.rows(); as rows) {
@@ -36,14 +50,22 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
           @for (row of rows; track row.sku) {
             <li class="flex flex-wrap items-center gap-4 py-3">
               @if (row.product?.imageUrl; as imageUrl) {
-                <img [src]="catalog.imageSource(imageUrl)" alt="" class="size-16 shrink-0 rounded-md object-cover" />
+                <img
+                  [src]="catalog.imageSource(imageUrl)"
+                  alt=""
+                  class="size-16 shrink-0 rounded-md object-cover"
+                />
               } @else {
                 <div class="size-16 shrink-0 rounded-md bg-skeleton-base"></div>
               }
 
               <div class="min-w-40 flex-1">
                 @if (row.product; as product) {
-                  <a [routerLink]="['/products', row.sku]" class="text-sm font-medium text-text hover:underline">{{ product.name }}</a>
+                  <a
+                    [routerLink]="['/products', row.sku]"
+                    class="text-sm font-medium text-text hover:underline"
+                    >{{ product.name }}</a
+                  >
                   <p class="text-sm text-text-muted">
                     {{ product.price | currency: 'USD' }}
                     @if (row.oldPrice !== null) {
@@ -59,7 +81,9 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
 
               @if (row.product; as product) {
                 <app-cart-quantity [sku]="row.sku" [name]="product.name" />
-                <span class="w-24 text-right text-sm tabular-nums text-text">{{ product.price * row.quantity | currency: 'USD' }}</span>
+                <span class="w-24 text-right text-sm tabular-nums text-text">{{
+                  product.price * row.quantity | currency: 'USD'
+                }}</span>
               }
               <button
                 type="button"
@@ -74,11 +98,20 @@ import { StockLabelComponent } from '../stock-label/stock-label.component';
         </ul>
 
         <div class="mt-4 flex flex-wrap items-center justify-end gap-6">
-          <span class="text-sm text-text">Total <b class="tabular-nums" data-testid="total">{{ contents.total() | currency: 'USD' }}</b></span>
+          <span class="text-sm text-text"
+            >Total
+            <b class="tabular-nums" data-testid="total">{{
+              contents.total() | currency: 'USD'
+            }}</b></span
+          >
           @if (contents.hasMissingProducts()) {
-            <span class="text-sm text-text-muted">Remove what is no longer in the shop to check out.</span>
+            <span class="text-sm text-text-muted"
+              >Remove what is no longer in the shop to check out.</span
+            >
           } @else {
-            <a app-button routerLink="/checkout">{{ auth.isAuthenticated() ? 'Check out' : 'Sign in or register to check out' }}</a>
+            <a app-button routerLink="/checkout">{{
+              auth.isAuthenticated() ? 'Check out' : 'Sign in or register to check out'
+            }}</a>
           }
         </div>
       } @else if (!contents.errorMessage()) {

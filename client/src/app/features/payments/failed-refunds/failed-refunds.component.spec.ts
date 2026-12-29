@@ -6,12 +6,17 @@ import { FailedRefundsComponent } from './failed-refunds.component';
 
 describe('FailedRefundsComponent', () => {
   it('lists the orders whose refund failed', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
     const fixture = TestBed.createComponent(FailedRefundsComponent);
     fixture.detectChanges();
 
     TestBed.inject(HttpTestingController)
-      .expectOne((request) => request.url.endsWith('/api/payments') && request.params.get('refundStatus') === 'Failed')
+      .expectOne(
+        (request) =>
+          request.url.endsWith('/api/payments') && request.params.get('refundStatus') === 'Failed',
+      )
       .flush({
         items: [
           {
@@ -30,7 +35,9 @@ describe('FailedRefundsComponent', () => {
       });
     await fixture.whenStable();
 
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/console/orders/12345678-aaaa"]');
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      'a[href="/console/orders/12345678-aaaa"]',
+    );
     expect(link.textContent).toBe('12345678');
     expect(fixture.nativeElement.textContent).toContain('$20.00');
   });

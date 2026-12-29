@@ -13,19 +13,34 @@ import { CatalogService } from '../data/catalog.service';
 
 @Component({
   selector: 'app-catalog-home',
-  imports: [CurrencyPipe, RouterLink, HasPermissionDirective, BannerComponent, ButtonComponent, PaginationComponent],
+  imports: [
+    CurrencyPipe,
+    RouterLink,
+    HasPermissionDirective,
+    BannerComponent,
+    ButtonComponent,
+    PaginationComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex items-center justify-between">
       <h1 class="text-lg font-semibold text-text">Catalog</h1>
-      <a *appHasPermission="permissions.catalog.create" app-button routerLink="create">New product</a>
+      <a *appHasPermission="permissions.catalog.create" app-button routerLink="create"
+        >New product</a
+      >
     </div>
 
     @if (errorMessage(); as msg) {
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
     }
 
-    <input type="search" class="app-input mt-4 max-w-sm" aria-label="Search products" placeholder="Search by name or SKU" (input)="find($event)" />
+    <input
+      type="search"
+      class="app-input mt-4 max-w-sm"
+      aria-label="Search products"
+      placeholder="Search by name or SKU"
+      (input)="find($event)"
+    />
 
     @if (products(); as result) {
       <div class="app-card mt-4 overflow-x-auto">
@@ -45,11 +60,18 @@ import { CatalogService } from '../data/catalog.service';
                 <td class="px-4 py-3">{{ product.name }}</td>
                 <td class="px-4 py-3">{{ product.price | currency: 'USD' }}</td>
                 <td class="px-4 py-3 text-right">
-                  <a *appHasPermission="permissions.catalog.update" [routerLink]="['edit', product.sku]" class="font-medium text-accent hover:text-accent-hover">Edit</a>
+                  <a
+                    *appHasPermission="permissions.catalog.update"
+                    [routerLink]="['edit', product.sku]"
+                    class="font-medium text-accent hover:text-accent-hover"
+                    >Edit</a
+                  >
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="px-4 py-3 text-text-muted">No products found.</td></tr>
+              <tr>
+                <td colspan="4" class="px-4 py-3 text-text-muted">No products found.</td>
+              </tr>
             }
           </tbody>
         </table>
@@ -76,7 +98,9 @@ export class CatalogHomeComponent {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly products = toSignal(
-    toObservable(computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search() }))).pipe(
+    toObservable(
+      computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search() })),
+    ).pipe(
       tap(() => this.errorMessage.set(null)),
       switchMap((q) =>
         this.catalog.list(q.page, q.pageSize, q.search).pipe(

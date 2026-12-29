@@ -19,22 +19,44 @@ import { quantityPositive } from '../../../shared/validators/custom-validators';
       <a routerLink=".." class="text-sm text-text-muted hover:text-text">&larr; Warehouse</a>
       <h1 class="mt-2 text-lg font-semibold text-text">Receive stock</h1>
       <p class="mt-1 text-sm text-text-muted">
-        Increases quantity on hand for a SKU already known to the warehouse (created automatically when
-        Catalog creates the product).
+        Increases quantity on hand for a SKU already known to the warehouse (created automatically
+        when Catalog creates the product).
       </p>
 
       @if (message(); as m) {
         <div class="mt-4">
-          <app-banner [kind]="m.kind" [message]="m.text" [dismissible]="true" (dismissed)="message.set(null)" />
+          <app-banner
+            [kind]="m.kind"
+            [message]="m.text"
+            [dismissible]="true"
+            (dismissed)="message.set(null)"
+          />
         </div>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 flex flex-col gap-4 p-5">
         <app-form-field #skuField label="SKU" [control]="form.controls.sku" [required]="true">
-          <input formControlName="sku" [id]="skuField.fieldId" class="app-input" placeholder="WIDGET-001" />
+          <input
+            formControlName="sku"
+            [id]="skuField.fieldId"
+            class="app-input"
+            placeholder="WIDGET-001"
+          />
         </app-form-field>
-        <app-form-field #qtyField label="Quantity received" [control]="form.controls.quantity" [required]="true">
-          <input formControlName="quantity" [id]="qtyField.fieldId" type="number" min="1" step="1" class="app-input" />
+        <app-form-field
+          #qtyField
+          label="Quantity received"
+          [control]="form.controls.quantity"
+          [required]="true"
+        >
+          <input
+            formControlName="quantity"
+            [id]="qtyField.fieldId"
+            type="number"
+            min="1"
+            step="1"
+            class="app-input"
+          />
         </app-form-field>
 
         <div class="mt-2 flex justify-end">

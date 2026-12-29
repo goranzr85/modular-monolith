@@ -18,7 +18,13 @@ import { CustomersService } from '../data/customers.service';
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
     }
 
-    <input type="search" class="app-input mt-4 max-w-sm" aria-label="Search customers" placeholder="Search by name or email" (input)="find($event)" />
+    <input
+      type="search"
+      class="app-input mt-4 max-w-sm"
+      aria-label="Search customers"
+      placeholder="Search by name or email"
+      (input)="find($event)"
+    />
 
     @if (customers(); as result) {
       <div class="app-card mt-4 overflow-x-auto">
@@ -34,15 +40,23 @@ import { CustomersService } from '../data/customers.service';
           <tbody>
             @for (customer of result.items; track customer.id) {
               <tr class="border-b border-border last:border-0">
-                <td class="px-4 py-3 text-text">{{ customer.firstName }} {{ customer.middleName }} {{ customer.lastName }}</td>
+                <td class="px-4 py-3 text-text">
+                  {{ customer.firstName }} {{ customer.middleName }} {{ customer.lastName }}
+                </td>
                 <td class="px-4 py-3 text-text-muted">{{ customer.email }}</td>
                 <td class="px-4 py-3 text-text-muted">{{ customer.phone || '—' }}</td>
                 <td class="px-4 py-3 text-right">
-                  <a [routerLink]="[customer.id]" class="font-medium text-accent hover:text-accent-hover">View</a>
+                  <a
+                    [routerLink]="[customer.id]"
+                    class="font-medium text-accent hover:text-accent-hover"
+                    >View</a
+                  >
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="px-4 py-3 text-text-muted">No customers found.</td></tr>
+              <tr>
+                <td colspan="4" class="px-4 py-3 text-text-muted">No customers found.</td>
+              </tr>
             }
           </tbody>
         </table>
@@ -68,7 +82,9 @@ export class CustomerListComponent {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly customers = toSignal(
-    toObservable(computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search() }))).pipe(
+    toObservable(
+      computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search() })),
+    ).pipe(
       tap(() => this.errorMessage.set(null)),
       switchMap((q) =>
         this.customersService.list(q.page, q.pageSize, q.search).pipe(

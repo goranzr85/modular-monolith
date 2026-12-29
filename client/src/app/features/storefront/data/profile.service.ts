@@ -26,7 +26,13 @@ export class ProfileService {
   get(): Observable<Profile | null> {
     return this.http
       .get<Profile>(this.url)
-      .pipe(catchError((error: unknown) => (error instanceof HttpErrorResponse && error.status === 404 ? of(null) : throwError(() => error))));
+      .pipe(
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of(null)
+            : throwError(() => error),
+        ),
+      );
   }
 
   save(request: SaveProfileRequest): Observable<unknown> {

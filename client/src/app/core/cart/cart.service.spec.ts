@@ -74,7 +74,10 @@ describe('CartService', () => {
   it('keeps an item another tab added when its event has not arrived yet', () => {
     const cart = openCart();
     cart.add('A', 5);
-    localStorage.setItem('cart', '[{"sku":"A","quantity":1,"price":5},{"sku":"B","quantity":1,"price":2}]');
+    localStorage.setItem(
+      'cart',
+      '[{"sku":"A","quantity":1,"price":5},{"sku":"B","quantity":1,"price":2}]',
+    );
 
     cart.add('A', 5);
 
@@ -87,7 +90,12 @@ describe('CartService', () => {
   it('puts ordered items back up to their quantities, and says when they do not fit', () => {
     const cart = openCart();
     cart.add('A', 6);
-    expect(cart.putBack([{ sku: 'A', quantity: 3, price: 5 }, { sku: 'B', quantity: 2, price: 1 }])).toBe(true);
+    expect(
+      cart.putBack([
+        { sku: 'A', quantity: 3, price: 5 },
+        { sku: 'B', quantity: 2, price: 1 },
+      ]),
+    ).toBe(true);
     expect(cart.items()).toEqual([
       { sku: 'A', quantity: 3, price: 6 },
       { sku: 'B', quantity: 2, price: 1 },
@@ -109,12 +117,13 @@ describe('CartService', () => {
     expect(openCart().items()).toEqual([{ sku: 'A', quantity: 3, price: 7 }]);
   });
 
-  it.each(['not json', '{"sku":"A"}', '[null, {"sku":"A","quantity":0,"price":1}, {"sku":"B","quantity":1.5,"price":1}]'])(
-    'ignores storage that holds no valid items: %s',
-    (stored) => {
-      localStorage.setItem('cart', stored);
+  it.each([
+    'not json',
+    '{"sku":"A"}',
+    '[null, {"sku":"A","quantity":0,"price":1}, {"sku":"B","quantity":1.5,"price":1}]',
+  ])('ignores storage that holds no valid items: %s', (stored) => {
+    localStorage.setItem('cart', stored);
 
-      expect(openCart().items()).toEqual([]);
-    },
-  );
+    expect(openCart().items()).toEqual([]);
+  });
 });

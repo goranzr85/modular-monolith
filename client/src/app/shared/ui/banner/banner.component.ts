@@ -19,7 +19,10 @@ const KIND_CLASSES: Record<BannerKind, string> = {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div [class]="'flex items-start gap-2 rounded-md border px-3 py-2 text-sm ' + kindClasses()" role="alert">
+    <div
+      [class]="'flex items-start gap-2 rounded-md border px-3 py-2 text-sm ' + kindClasses()"
+      role="alert"
+    >
       <span class="flex-1">{{ message() }}</span>
       @if (dismissible()) {
         <button

@@ -1,5 +1,13 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap, tap } from 'rxjs';
@@ -23,12 +31,24 @@ import { OrdersService } from '../data/orders.service';
     @if (customerId()) {
       <p class="mt-2 text-sm text-text-muted">
         Showing the orders of one customer.
-        <a [routerLink]="[]" [queryParams]="{ customerId: null }" queryParamsHandling="merge" class="ml-2 font-medium text-accent hover:text-accent-hover">Show all customers</a>
+        <a
+          [routerLink]="[]"
+          [queryParams]="{ customerId: null }"
+          queryParamsHandling="merge"
+          class="ml-2 font-medium text-accent hover:text-accent-hover"
+          >Show all customers</a
+        >
       </p>
     }
 
     <div class="mt-4 flex flex-wrap gap-3">
-      <input type="search" class="app-input max-w-sm" aria-label="Search orders" placeholder="Search by order number or recipient" (input)="find($event)" />
+      <input
+        type="search"
+        class="app-input max-w-sm"
+        aria-label="Search orders"
+        placeholder="Search by order number or recipient"
+        (input)="find($event)"
+      />
       <select class="app-input max-w-48" aria-label="Order state" (change)="filter($event)">
         <option value="" [selected]="!state()">All states</option>
         @for (option of states; track option) {
@@ -53,7 +73,11 @@ import { OrdersService } from '../data/orders.service';
             @for (order of result.items; track order.id) {
               <tr class="border-b border-border last:border-0">
                 <td class="px-4 py-3 font-mono">
-                  <a [routerLink]="['/console/orders', order.id]" class="font-medium text-accent hover:text-accent-hover">{{ order.number }}</a>
+                  <a
+                    [routerLink]="['/console/orders', order.id]"
+                    class="font-medium text-accent hover:text-accent-hover"
+                    >{{ order.number }}</a
+                  >
                 </td>
                 <td class="px-4 py-3 text-text-muted">{{ order.placedAt | date: 'medium' }}</td>
                 <td class="px-4 py-3">{{ order.recipient }}</td>
@@ -61,7 +85,9 @@ import { OrdersService } from '../data/orders.service';
                 <td class="px-4 py-3 text-right">{{ order.total | currency }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="px-4 py-3 text-text-muted">No orders found.</td></tr>
+              <tr>
+                <td colspan="5" class="px-4 py-3 text-text-muted">No orders found.</td>
+              </tr>
             }
           </tbody>
         </table>
@@ -83,12 +109,18 @@ export class OrderListComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  readonly state = input(null, { transform: (value: unknown): OrderState | null => ORDER_STATES.find((state) => state === value) ?? null });
+  readonly state = input(null, {
+    transform: (value: unknown): OrderState | null =>
+      ORDER_STATES.find((state) => state === value) ?? null,
+  });
   readonly customerId = input<string>();
 
   protected readonly states = ORDER_STATES;
   protected readonly labels = ORDER_STATE_LABELS;
-  protected readonly page = linkedSignal({ source: () => ({ state: this.state(), customerId: this.customerId() }), computation: () => 1 });
+  protected readonly page = linkedSignal({
+    source: () => ({ state: this.state(), customerId: this.customerId() }),
+    computation: () => 1,
+  });
   protected readonly pageSize = signal(20);
   protected readonly search = signal('');
   protected readonly errorMessage = signal<string | null>(null);
@@ -122,6 +154,10 @@ export class OrderListComponent {
 
   protected filter(event: Event): void {
     const state = (event.target as HTMLSelectElement).value || null;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { state }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { state },
+      queryParamsHandling: 'merge',
+    });
   }
 }

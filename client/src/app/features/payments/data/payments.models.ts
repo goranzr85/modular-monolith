@@ -43,5 +43,8 @@ export function isRefundOpen(payment: PaymentDetails | null, orderState: OrderSt
     return false;
   }
 
-  return payment.refundStatus === 'Pending' || (payment.refundStatus === null && payment.status !== 'Canceled');
+  return (
+    payment.refundStatus === 'Pending' ||
+    (payment.refundStatus === null && payment.status !== 'Canceled')
+  );
 }

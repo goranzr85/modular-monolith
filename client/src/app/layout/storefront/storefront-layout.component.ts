@@ -17,24 +17,38 @@ import { CONSOLE_PERMISSIONS } from '../console-areas';
           <a routerLink="/" class="flex-1 font-semibold tracking-tight text-text">Modular Shop</a>
 
           @if (isOperator()) {
-            <a routerLink="/console" class="text-sm font-medium text-text-muted hover:text-text">Console</a>
+            <a routerLink="/console" class="text-sm font-medium text-text-muted hover:text-text"
+              >Console</a
+            >
           }
 
           @if (hasOrders()) {
-            <a routerLink="/orders" class="text-sm font-medium text-text-muted hover:text-text">Orders</a>
+            <a routerLink="/orders" class="text-sm font-medium text-text-muted hover:text-text"
+              >Orders</a
+            >
           }
 
-          <a routerLink="/cart" class="text-sm font-medium text-text-muted hover:text-text">Cart ({{ cart.count() }})</a>
+          <a routerLink="/cart" class="text-sm font-medium text-text-muted hover:text-text"
+            >Cart ({{ cart.count() }})</a
+          >
 
           <app-theme-toggle />
 
           @if (auth.isAuthenticated()) {
             <span class="text-sm text-text-muted">{{ auth.displayName() }}</span>
-            <button type="button" class="text-sm font-medium text-text-muted hover:text-text" (click)="auth.logout()">
+            <button
+              type="button"
+              class="text-sm font-medium text-text-muted hover:text-text"
+              (click)="auth.logout()"
+            >
               Sign out
             </button>
           } @else {
-            <button type="button" class="text-sm font-medium text-text-muted hover:text-text" (click)="auth.login()">
+            <button
+              type="button"
+              class="text-sm font-medium text-text-muted hover:text-text"
+              (click)="auth.login()"
+            >
               Sign in
             </button>
           }

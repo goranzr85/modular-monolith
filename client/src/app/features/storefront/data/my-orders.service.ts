@@ -34,7 +34,9 @@ export class MyOrdersService {
 
   get(id: string, silent = false): Observable<OrderDetails> {
     return this.http
-      .get<OrderDetails>(`${this.url}/${id}`, { context: new HttpContext().set(SILENT_ERRORS, silent) })
+      .get<OrderDetails>(`${this.url}/${id}`, {
+        context: new HttpContext().set(SILENT_ERRORS, silent),
+      })
       .pipe(tap((order) => this.pendingOrder.settle(order)));
   }
 

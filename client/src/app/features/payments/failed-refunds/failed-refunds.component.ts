@@ -14,7 +14,9 @@ import { PaymentsService } from '../data/payments.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="text-lg font-semibold text-text">Failed refunds</h1>
-    <p class="mt-1 text-sm text-text-muted">These customers did not get their money back. Settle each refund outside the application.</p>
+    <p class="mt-1 text-sm text-text-muted">
+      These customers did not get their money back. Settle each refund outside the application.
+    </p>
 
     @if (errorMessage(); as msg) {
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
@@ -35,14 +37,22 @@ import { PaymentsService } from '../data/payments.service';
             @for (payment of result.items; track payment.id) {
               <tr class="border-b border-border last:border-0">
                 <td class="px-4 py-3 font-mono">
-                  <a [routerLink]="['/console/orders', payment.orderId]" class="font-medium text-accent hover:text-accent-hover">{{ payment.orderId | slice: 0 : 8 }}</a>
+                  <a
+                    [routerLink]="['/console/orders', payment.orderId]"
+                    class="font-medium text-accent hover:text-accent-hover"
+                    >{{ payment.orderId | slice: 0 : 8 }}</a
+                  >
                 </td>
                 <td class="px-4 py-3 text-text-muted">{{ payment.paidAt | date: 'medium' }}</td>
-                <td class="px-4 py-3 text-text-muted">{{ payment.refundFailedAt | date: 'medium' }}</td>
+                <td class="px-4 py-3 text-text-muted">
+                  {{ payment.refundFailedAt | date: 'medium' }}
+                </td>
                 <td class="px-4 py-3 text-right">{{ payment.amount | currency }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="px-4 py-3 text-text-muted">No refund has failed.</td></tr>
+              <tr>
+                <td colspan="4" class="px-4 py-3 text-text-muted">No refund has failed.</td>
+              </tr>
             }
           </tbody>
         </table>

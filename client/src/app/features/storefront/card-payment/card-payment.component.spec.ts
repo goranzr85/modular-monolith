@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StripeService } from '../../payments/data/stripe.service';
 import { CardPaymentComponent } from './card-payment.component';
@@ -35,7 +39,10 @@ describe('CardPaymentComponent', () => {
   }
 
   function secret(): TestRequest {
-    return http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/my/payments/o-1/client-secret'));
+    return http.expectOne(
+      (request) =>
+        request.method === 'POST' && request.url.endsWith('/my/payments/o-1/client-secret'),
+    );
   }
 
   async function openForm(): Promise<void> {
@@ -74,7 +81,11 @@ describe('CardPaymentComponent', () => {
     load = vi.fn(async () => stripe);
 
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: StripeService, useValue: { load } }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: StripeService, useValue: { load } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -92,18 +103,23 @@ describe('CardPaymentComponent', () => {
     expect(confirmed).toBe(1);
   });
 
-  it.each(['succeeded', 'processing'])('does not show the form after a reload when the payment is %s', async (current) => {
-    status = current;
-    await openForm();
+  it.each(['succeeded', 'processing'])(
+    'does not show the form after a reload when the payment is %s',
+    async (current) => {
+      status = current;
+      await openForm();
 
-    expect(confirmed).toBe(1);
-    expect(mounted).toBe(0);
-    expect(button()).toBeNull();
-  });
+      expect(confirmed).toBe(1);
+      expect(mounted).toBe(0);
+      expect(button()).toBeNull();
+    },
+  );
 
   it('shows why the card was declined and lets the shopper try again', async () => {
     await openForm();
-    confirmPayment.mockResolvedValueOnce({ error: { type: 'card_error', message: 'Your card has insufficient funds.' } });
+    confirmPayment.mockResolvedValueOnce({
+      error: { type: 'card_error', message: 'Your card has insufficient funds.' },
+    });
     await pay();
     expect(text()).toContain('Your card has insufficient funds.');
     expect(confirmed).toBe(0);
@@ -117,7 +133,9 @@ describe('CardPaymentComponent', () => {
 
   it('treats an error about a payment that was already made as paid', async () => {
     await openForm();
-    confirmPayment.mockResolvedValue({ error: { type: 'invalid_request_error', payment_intent: { status: 'succeeded' } } });
+    confirmPayment.mockResolvedValue({
+      error: { type: 'invalid_request_error', payment_intent: { status: 'succeeded' } },
+    });
     await pay();
 
     expect(confirmed).toBe(1);

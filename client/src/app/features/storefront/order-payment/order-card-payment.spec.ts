@@ -16,12 +16,20 @@ describe('OrderPaymentComponent with Stripe', () => {
   let changes: number;
 
   const text = (): string => fixture.nativeElement.textContent;
-  const card = (): DebugElement | null => fixture.debugElement.query(By.directive(CardPaymentComponent));
+  const card = (): DebugElement | null =>
+    fixture.debugElement.query(By.directive(CardPaymentComponent));
 
   function answer(): void {
     http
       .expectOne((request) => request.method === 'GET' && request.url.endsWith('/my/payments/o-1'))
-      .flush({ id: 'p-1', orderId: 'o-1', amount: 10, status: 'AwaitingPayment', refundStatus: null, stripePublishableKey: 'pk_test' });
+      .flush({
+        id: 'p-1',
+        orderId: 'o-1',
+        amount: 10,
+        status: 'AwaitingPayment',
+        refundStatus: null,
+        stripePublishableKey: 'pk_test',
+      });
     TestBed.tick();
   }
 

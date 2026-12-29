@@ -10,9 +10,21 @@ export class OrdersService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/orders`;
 
-  list(page: number, pageSize: number, search: string, state: OrderState | null, customerId: string | null): Observable<PagedResult<OrderListItem>> {
+  list(
+    page: number,
+    pageSize: number,
+    search: string,
+    state: OrderState | null,
+    customerId: string | null,
+  ): Observable<PagedResult<OrderListItem>> {
     return this.http.get<PagedResult<OrderListItem>>(this.baseUrl, {
-      params: { page, pageSize, search, ...(state && { state }), ...(customerId && { customerId }) },
+      params: {
+        page,
+        pageSize,
+        search,
+        ...(state && { state }),
+        ...(customerId && { customerId }),
+      },
     });
   }
 

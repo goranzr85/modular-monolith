@@ -43,11 +43,16 @@ describe('OrderDetailComponent with payments', () => {
   const text = (): string => fixture.nativeElement.textContent;
 
   async function answerOrder(order: OrderDetails): Promise<void> {
-    http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/orders/o-1')).flush(order);
+    http
+      .expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/orders/o-1'))
+      .flush(order);
     await fixture.whenStable();
   }
 
-  const payment = () => http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/payments/o-1'));
+  const payment = () =>
+    http.expectOne(
+      (request) => request.method === 'GET' && request.url.endsWith('/api/payments/o-1'),
+    );
 
   async function click(label: string): Promise<void> {
     const buttons: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('button')];
@@ -62,7 +67,10 @@ describe('OrderDetailComponent with payments', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { hasPermission: (permission: string) => permissions.includes(permission) } },
+        {
+          provide: AuthService,
+          useValue: { hasPermission: (permission: string) => permissions.includes(permission) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -78,12 +86,22 @@ describe('OrderDetailComponent with payments', () => {
     payment().flush(PAYMENT);
     await click('Cancel and refund');
     await click('Yes, cancel and refund');
-    http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/api/orders/o-1/cancel')).flush(null);
+    http
+      .expectOne(
+        (request) => request.method === 'POST' && request.url.endsWith('/api/orders/o-1/cancel'),
+      )
+      .flush(null);
     await answerOrder({ ...ORDER, state: 'Canceled', cancellationReason: 'CanceledByOperator' });
-    payment().flush({ ...PAYMENT, refundStatus: 'Completed', refundCompletedAt: '2026-12-24T10:10:00Z' });
+    payment().flush({
+      ...PAYMENT,
+      refundStatus: 'Completed',
+      refundCompletedAt: '2026-12-24T10:10:00Z',
+    });
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('[data-testid=refund]').textContent).toContain('Completed');
+    expect(fixture.nativeElement.querySelector('[data-testid=refund]').textContent).toContain(
+      'Completed',
+    );
   });
 
   it('shows a refund that failed', async () => {
@@ -91,7 +109,9 @@ describe('OrderDetailComponent with payments', () => {
     payment().flush({ ...PAYMENT, refundStatus: 'Failed', refundFailedAt: '2026-12-24T10:10:00Z' });
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('[data-testid=refund]').textContent).toContain('Failed, settle it by hand');
+    expect(fixture.nativeElement.querySelector('[data-testid=refund]').textContent).toContain(
+      'Failed, settle it by hand',
+    );
   });
 
   it('shows the order when its payment cannot be loaded', async () => {

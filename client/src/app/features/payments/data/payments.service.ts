@@ -18,7 +18,11 @@ export class PaymentsService {
     return this.http.get<PaymentDetails>(`${this.url}/${orderId}`, SILENT);
   }
 
-  failedRefunds(page: number, pageSize: number, silent = false): Observable<PagedResult<PaymentListItem>> {
+  failedRefunds(
+    page: number,
+    pageSize: number,
+    silent = false,
+  ): Observable<PagedResult<PaymentListItem>> {
     return this.http.get<PagedResult<PaymentListItem>>(this.url, {
       params: { page, pageSize, refundStatus: 'Failed' },
       context: new HttpContext().set(SILENT_ERRORS, silent),
@@ -36,6 +40,8 @@ export class PaymentsService {
   }
 
   payWithFakeGateway(orderId: string, succeeded: boolean): Observable<unknown> {
-    return this.clientSecret(orderId).pipe(switchMap(() => this.http.post(`${this.myUrl}/${orderId}/fake-result`, { succeeded })));
+    return this.clientSecret(orderId).pipe(
+      switchMap(() => this.http.post(`${this.myUrl}/${orderId}/fake-result`, { succeeded })),
+    );
   }
 }

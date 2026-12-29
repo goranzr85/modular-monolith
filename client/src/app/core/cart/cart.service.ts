@@ -44,7 +44,9 @@ export class CartService {
       const existing = items.find((item) => item.sku === sku);
 
       if (existing) {
-        return items.map((item) => (item === existing ? { sku, price, quantity: clamp(item.quantity + 1) } : item));
+        return items.map((item) =>
+          item === existing ? { sku, price, quantity: clamp(item.quantity + 1) } : item,
+        );
       }
 
       return items.length < MAX_ITEMS ? [...items, { sku, price, quantity: 1 }] : items;
@@ -66,7 +68,9 @@ export class CartService {
 
   markPricesSeen(prices: ReadonlyMap<string, number>): void {
     if (this._items().some((item) => prices.has(item.sku) && prices.get(item.sku) !== item.price)) {
-      this.change((items) => items.map((item) => ({ ...item, price: prices.get(item.sku) ?? item.price })));
+      this.change((items) =>
+        items.map((item) => ({ ...item, price: prices.get(item.sku) ?? item.price })),
+      );
     }
   }
 
@@ -87,8 +91,13 @@ export class CartService {
       const present = new Set(items.map((item) => item.sku));
 
       return [
-        ...items.map((item) => ({ ...item, quantity: Math.max(item.quantity, quantities.get(item.sku) ?? 0) })),
-        ...ordered.filter((item) => !present.has(item.sku)).map(({ sku, quantity, price }) => ({ sku, quantity, price })),
+        ...items.map((item) => ({
+          ...item,
+          quantity: Math.max(item.quantity, quantities.get(item.sku) ?? 0),
+        })),
+        ...ordered
+          .filter((item) => !present.has(item.sku))
+          .map(({ sku, quantity, price }) => ({ sku, quantity, price })),
       ].slice(0, MAX_ITEMS);
     });
 

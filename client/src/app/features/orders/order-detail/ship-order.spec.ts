@@ -31,11 +31,18 @@ describe('OrderDetailComponent shipping', () => {
   let permissions: string[];
   const text = (): string => fixture.nativeElement.textContent;
   const shipButton = (): HTMLButtonElement | undefined =>
-    [...fixture.nativeElement.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Confirm shipment');
-  const shipment = () => http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/api/orders/o-1/ship'));
+    [...fixture.nativeElement.querySelectorAll('button')].find(
+      (button) => button.textContent.trim() === 'Confirm shipment',
+    );
+  const shipment = () =>
+    http.expectOne(
+      (request) => request.method === 'POST' && request.url.endsWith('/api/orders/o-1/ship'),
+    );
 
   async function answer(order: OrderDetails): Promise<void> {
-    http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/orders/o-1')).flush(order);
+    http
+      .expectOne((request) => request.method === 'GET' && request.url.endsWith('/api/orders/o-1'))
+      .flush(order);
     await fixture.whenStable();
   }
 
@@ -46,7 +53,10 @@ describe('OrderDetailComponent shipping', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { hasPermission: (permission: string) => permissions.includes(permission) } },
+        {
+          provide: AuthService,
+          useValue: { hasPermission: (permission: string) => permissions.includes(permission) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -61,7 +71,9 @@ describe('OrderDetailComponent shipping', () => {
     shipment().flush(null);
     await answer({ ...PAID, state: 'Shipped', shippedAt: '2026-12-24T11:00:00Z' });
 
-    expect(fixture.nativeElement.querySelector('[data-testid=state]').textContent).toContain('Shipped');
+    expect(fixture.nativeElement.querySelector('[data-testid=state]').textContent).toContain(
+      'Shipped',
+    );
     expect(shipButton()).toBeUndefined();
     expect(text()).not.toContain('Cancel and refund');
   });

@@ -6,7 +6,10 @@ import { ValidationErrors } from '@angular/forms';
  * <app-field-error> so every form gets consistent inline wording without
  * repeating strings per-field.
  */
-export function getValidationMessage(errors: ValidationErrors | null, label: string): string | null {
+export function getValidationMessage(
+  errors: ValidationErrors | null,
+  label: string,
+): string | null {
   if (!errors) {
     return null;
   }

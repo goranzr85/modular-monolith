@@ -20,7 +20,13 @@ import { WarehouseService } from '../data/warehouse.service';
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
     }
 
-    <input type="search" class="app-input mt-4 max-w-sm" aria-label="Search stock" placeholder="Search by name or SKU" (input)="find($event)" />
+    <input
+      type="search"
+      class="app-input mt-4 max-w-sm"
+      aria-label="Search stock"
+      placeholder="Search by name or SKU"
+      (input)="find($event)"
+    />
 
     @if (stock(); as result) {
       <div class="app-card mt-4 overflow-x-auto">
@@ -44,12 +50,26 @@ import { WarehouseService } from '../data/warehouse.service';
                 <td class="px-4 py-3 text-right">{{ item.reserved }}</td>
                 <td class="px-4 py-3 text-right">{{ item.available }}</td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                  <a *appHasPermission="permissions.warehouse.update" routerLink="receive" [queryParams]="{ sku: item.sku }" class="font-medium text-accent hover:text-accent-hover">Receive</a>
-                  <a *appHasPermission="permissions.warehouse.update" routerLink="adjust" [queryParams]="{ sku: item.sku }" class="ml-3 font-medium text-accent hover:text-accent-hover">Adjust</a>
+                  <a
+                    *appHasPermission="permissions.warehouse.update"
+                    routerLink="receive"
+                    [queryParams]="{ sku: item.sku }"
+                    class="font-medium text-accent hover:text-accent-hover"
+                    >Receive</a
+                  >
+                  <a
+                    *appHasPermission="permissions.warehouse.update"
+                    routerLink="adjust"
+                    [queryParams]="{ sku: item.sku }"
+                    class="ml-3 font-medium text-accent hover:text-accent-hover"
+                    >Adjust</a
+                  >
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="px-4 py-3 text-text-muted">No stock found.</td></tr>
+              <tr>
+                <td colspan="6" class="px-4 py-3 text-text-muted">No stock found.</td>
+              </tr>
             }
           </tbody>
         </table>
@@ -76,7 +96,9 @@ export class WarehouseHomeComponent {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly stock = toSignal(
-    toObservable(computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search() }))).pipe(
+    toObservable(
+      computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search() })),
+    ).pipe(
       tap(() => this.errorMessage.set(null)),
       switchMap((q) =>
         this.warehouse.list(q.page, q.pageSize, q.search).pipe(
