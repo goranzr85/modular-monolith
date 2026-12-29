@@ -1,6 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import type { PaymentIntent, Stripe, StripeElements } from '@stripe/stripe-js';
 import { firstValueFrom } from 'rxjs';
 import { extractErrorMessage } from '../../../core/models/problem-details';
@@ -28,7 +39,9 @@ const NOT_PAID = 'The payment did not go through. You can try again until the ti
     <form class="mt-3" (submit)="pay($event)">
       <div #card></div>
       @if (ready()) {
-        <button app-button class="mt-4" type="submit" [loading]="paying()">Pay {{ amount() | currency }}</button>
+        <button app-button class="mt-4" type="submit" [loading]="paying()">
+          Pay {{ amount() | currency }}
+        </button>
       }
     </form>
   `,
@@ -132,7 +145,10 @@ export class CardPaymentComponent {
 
   private mount(stripe: Stripe, clientSecret: string): void {
     this.stripe = stripe;
-    this.elements = stripe.elements({ clientSecret, appearance: { theme: this.theme.theme() === 'dark' ? 'night' : 'stripe' } });
+    this.elements = stripe.elements({
+      clientSecret,
+      appearance: { theme: this.theme.theme() === 'dark' ? 'night' : 'stripe' },
+    });
 
     const card = this.elements.create('payment');
     card.on('ready', () => {

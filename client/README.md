@@ -13,7 +13,7 @@ and the operator console under `/console`. The API it calls is described in
   `ThemeService` that toggles a class on `<html>` and persists to `localStorage`
 - `keycloak-angular` / `keycloak-js` for auth — this backend has no login
   endpoint of its own; the API's `resource_access.eshop-public.roles` claim
-  *is* the permission model, and this app reads the same claim client-side
+  _is_ the permission model, and this app reads the same claim client-side
 
 ## Signing in
 
@@ -41,6 +41,7 @@ and `http://localhost:8080` for Keycloak — update if your local ports differ.
 ```bash
 npm run build       # production build, output in dist/client
 npm test            # Vitest unit tests (-- --watch=false for one run)
+npm run format      # format with Prettier; CI runs format:check
 ```
 
 ## Architecture

@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
@@ -18,15 +26,24 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-xl">
-      <a routerLink="/console/catalog" class="text-sm text-text-muted hover:text-text">&larr; Catalog</a>
+      <a routerLink="/console/catalog" class="text-sm text-text-muted hover:text-text"
+        >&larr; Catalog</a
+      >
       <h1 class="mt-2 text-lg font-semibold text-text">Edit product</h1>
       <p class="mt-1 font-mono text-sm text-text-muted">{{ sku() }}</p>
 
       @if (errorMessage(); as msg) {
         <div class="mt-4">
-          <app-banner kind="error" [message]="msg" [dismissible]="true" (dismissed)="errorMessage.set(null)" />
+          <app-banner
+            kind="error"
+            [message]="msg"
+            [dismissible]="true"
+            (dismissed)="errorMessage.set(null)"
+          />
           @if (conflict()) {
-            <button app-button type="button" variant="secondary" class="mt-2" (click)="load()">Load again</button>
+            <button app-button type="button" variant="secondary" class="mt-2" (click)="load()">
+              Load again
+            </button>
           }
         </div>
       }
@@ -36,16 +53,21 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
           <input formControlName="name" [id]="nameField.fieldId" maxlength="50" class="app-input" />
         </app-form-field>
 
-        <app-form-field #descField label="Description" [control]="form.controls.description" [required]="true">
-          <textarea formControlName="description" [id]="descField.fieldId" rows="3" class="app-input"></textarea>
-        </app-form-field>
-
         <app-form-field
-          #priceField
-          label="Price"
-          [control]="form.controls.price"
+          #descField
+          label="Description"
+          [control]="form.controls.description"
           [required]="true"
         >
+          <textarea
+            formControlName="description"
+            [id]="descField.fieldId"
+            rows="3"
+            class="app-input"
+          ></textarea>
+        </app-form-field>
+
+        <app-form-field #priceField label="Price" [control]="form.controls.price" [required]="true">
           <input
             formControlName="price"
             [id]="priceField.fieldId"
@@ -62,12 +84,26 @@ import { pricePositive } from '../../../shared/validators/custom-validators';
 
         <div>
           <label class="app-label" for="image">Image (JPEG, PNG or WebP, at most 1 MB)</label>
-          <input id="image" type="file" accept="image/jpeg,image/png,image/webp" class="app-input" (change)="choose($event)" />
+          <input
+            id="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="app-input"
+            (change)="choose($event)"
+          />
         </div>
 
         <div class="mt-2 flex justify-end gap-3">
-          <button app-button type="button" variant="secondary" routerLink="/console/catalog">Cancel</button>
-          <button app-button type="submit" variant="primary" [loading]="saving()" [disabled]="form.invalid || version() === null">
+          <button app-button type="button" variant="secondary" routerLink="/console/catalog">
+            Cancel
+          </button>
+          <button
+            app-button
+            type="submit"
+            variant="primary"
+            [loading]="saving()"
+            [disabled]="form.invalid || version() === null"
+          >
             Save changes
           </button>
         </div>
@@ -107,7 +143,11 @@ export class EditProductComponent implements OnInit {
 
     this.catalog.get(this.sku()).subscribe({
       next: (product) => {
-        this.form.setValue({ name: product.name, description: product.description, price: product.price });
+        this.form.setValue({
+          name: product.name,
+          description: product.description,
+          price: product.price,
+        });
         this.version.set(product.version);
         this.imageSource.set(product.imageUrl ? this.catalog.imageSource(product.imageUrl) : null);
       },

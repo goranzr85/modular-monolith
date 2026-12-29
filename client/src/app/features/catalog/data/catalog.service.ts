@@ -3,7 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { PagedResult } from '../../../core/models/paged-result';
-import { ChangeProductRequest, CreateProductRequest, ProductDetails, ProductListItem } from './catalog.models';
+import {
+  ChangeProductRequest,
+  CreateProductRequest,
+  ProductDetails,
+  ProductListItem,
+} from './catalog.models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
@@ -11,7 +16,9 @@ export class CatalogService {
   private readonly baseUrl = `${environment.apiBaseUrl}/products`;
 
   list(page: number, pageSize: number, search: string): Observable<PagedResult<ProductListItem>> {
-    return this.http.get<PagedResult<ProductListItem>>(this.baseUrl, { params: { page, pageSize, search } });
+    return this.http.get<PagedResult<ProductListItem>>(this.baseUrl, {
+      params: { page, pageSize, search },
+    });
   }
 
   get(sku: string): Observable<ProductDetails> {

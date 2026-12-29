@@ -24,21 +24,29 @@ export const routes: Routes = [
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.customer.own },
         loadComponent: () =>
-          import('./features/storefront/checkout-page/checkout-page.component').then((m) => m.CheckoutPageComponent),
+          import('./features/storefront/checkout-page/checkout-page.component').then(
+            (m) => m.CheckoutPageComponent,
+          ),
       },
       {
         path: 'orders',
         title: 'My orders',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.order.own },
-        loadComponent: () => import('./features/storefront/my-orders/my-orders.component').then((m) => m.MyOrdersComponent),
+        loadComponent: () =>
+          import('./features/storefront/my-orders/my-orders.component').then(
+            (m) => m.MyOrdersComponent,
+          ),
       },
       {
         path: 'orders/:id',
         title: 'Order',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.order.own },
-        loadComponent: () => import('./features/storefront/order-page/order-page.component').then((m) => m.OrderPageComponent),
+        loadComponent: () =>
+          import('./features/storefront/order-page/order-page.component').then(
+            (m) => m.OrderPageComponent,
+          ),
       },
     ],
   },
@@ -52,13 +60,15 @@ export const routes: Routes = [
         path: 'catalog',
         canActivate: [authGuard],
         data: { permission: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
-        loadChildren: () => import('./features/catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
+        loadChildren: () =>
+          import('./features/catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
       },
       {
         path: 'customers',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.customer.view },
-        loadChildren: () => import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
+        loadChildren: () =>
+          import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
       },
       {
         path: 'orders',
@@ -72,11 +82,14 @@ export const routes: Routes = [
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.payment.view },
         loadComponent: () =>
-          import('./features/payments/failed-refunds/failed-refunds.component').then((m) => m.FailedRefundsComponent),
+          import('./features/payments/failed-refunds/failed-refunds.component').then(
+            (m) => m.FailedRefundsComponent,
+          ),
       },
       {
         path: 'warehouse',
-        loadChildren: () => import('./features/warehouse/warehouse.routes').then((m) => m.WAREHOUSE_ROUTES),
+        loadChildren: () =>
+          import('./features/warehouse/warehouse.routes').then((m) => m.WAREHOUSE_ROUTES),
       },
     ],
   },

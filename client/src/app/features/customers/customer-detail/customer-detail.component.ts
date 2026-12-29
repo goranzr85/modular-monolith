@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PERMISSIONS } from '../../../core/auth/permissions';
@@ -28,12 +36,19 @@ import { extractErrorMessage } from '../../../core/models/problem-details';
         <app-skeleton width="30%" />
       </div>
     } @else if (customer(); as c) {
-      <h1 class="mt-4 text-lg font-semibold text-text">{{ c.firstName }} {{ c.middleName }} {{ c.lastName }}</h1>
+      <h1 class="mt-4 text-lg font-semibold text-text">
+        {{ c.firstName }} {{ c.middleName }} {{ c.lastName }}
+      </h1>
 
       <dl class="app-card mt-4 grid grid-cols-1 gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Shipping address</dt>
-          <dd class="mt-1 text-sm text-text">{{ c.shippingAddress.street }}, {{ c.shippingAddress.city }}, {{ c.shippingAddress.state }} {{ c.shippingAddress.zip }}</dd>
+          <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">
+            Shipping address
+          </dt>
+          <dd class="mt-1 text-sm text-text">
+            {{ c.shippingAddress.street }}, {{ c.shippingAddress.city }},
+            {{ c.shippingAddress.state }} {{ c.shippingAddress.zip }}
+          </dd>
         </div>
         <div>
           <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Email</dt>
@@ -46,7 +61,12 @@ import { extractErrorMessage } from '../../../core/models/problem-details';
       </dl>
 
       @if (canViewOrders()) {
-        <a routerLink="/console/orders" [queryParams]="{ customerId: id() }" class="mt-4 inline-block text-sm font-medium text-accent hover:text-accent-hover">View orders</a>
+        <a
+          routerLink="/console/orders"
+          [queryParams]="{ customerId: id() }"
+          class="mt-4 inline-block text-sm font-medium text-accent hover:text-accent-hover"
+          >View orders</a
+        >
       }
     }
   `,
@@ -61,7 +81,9 @@ export class CustomerDetailComponent {
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly customer = signal<CustomerDetails | null>(null);
-  protected readonly canViewOrders = computed(() => this.auth.hasPermission(PERMISSIONS.order.view));
+  protected readonly canViewOrders = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.order.view),
+  );
 
   constructor() {
     effect((onCleanup) => {

@@ -1,6 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -11,7 +21,12 @@ import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
 import { CancelOrderComponent } from '../../orders/cancel-order/cancel-order.component';
-import { CancellationReason, ORDER_STATE_LABELS, OrderDetails, canBeCanceled } from '../../orders/data/orders.models';
+import {
+  CancellationReason,
+  ORDER_STATE_LABELS,
+  OrderDetails,
+  canBeCanceled,
+} from '../../orders/data/orders.models';
 import { OrderItemsComponent } from '../../orders/order-items/order-items.component';
 import { MyOrdersService } from '../data/my-orders.service';
 import { OrderPaymentComponent } from '../order-payment/order-payment.component';
@@ -31,7 +46,16 @@ const REASONS: Record<CancellationReason, string> = {
 
 @Component({
   selector: 'app-storefront-order-page',
-  imports: [DatePipe, RouterLink, BannerComponent, ButtonComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent, OrderPaymentComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    BannerComponent,
+    ButtonComponent,
+    SkeletonComponent,
+    CancelOrderComponent,
+    OrderItemsComponent,
+    OrderPaymentComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/orders" class="text-sm text-text-muted hover:text-text">&larr; My orders</a>
@@ -44,7 +68,9 @@ const REASONS: Record<CancellationReason, string> = {
     }
 
     @if (order(); as o) {
-      <h1 class="mt-2 text-xl font-semibold text-text">Order <span class="font-mono">{{ o.number }}</span></h1>
+      <h1 class="mt-2 text-xl font-semibold text-text">
+        Order <span class="font-mono">{{ o.number }}</span>
+      </h1>
       <p class="mt-1 text-sm text-text-muted">Placed {{ o.placedAt | date: 'medium' }}</p>
 
       <section class="app-card mt-4 p-5">
@@ -52,7 +78,9 @@ const REASONS: Record<CancellationReason, string> = {
         <p class="mt-1 text-sm text-text" role="status">{{ explanation() }}</p>
         @if (o.state === 'AwaitingPayment') {
           @if (timeLeft(); as left) {
-            <p class="mt-1 text-sm text-text">Time left to pay: <b class="tabular-nums" data-testid="time-left">{{ left }}</b></p>
+            <p class="mt-1 text-sm text-text">
+              Time left to pay: <b class="tabular-nums" data-testid="time-left">{{ left }}</b>
+            </p>
           }
         }
         @if (hasPayment()) {
@@ -65,14 +93,24 @@ const REASONS: Record<CancellationReason, string> = {
       <section class="mt-4 text-sm text-text">
         <h2 class="font-medium">Shipping address</h2>
         <p class="mt-1">{{ o.recipient }}</p>
-        <p>{{ o.shippingAddress.street }}, {{ o.shippingAddress.city }}, {{ o.shippingAddress.state }} {{ o.shippingAddress.zip }}</p>
+        <p>
+          {{ o.shippingAddress.street }}, {{ o.shippingAddress.city }},
+          {{ o.shippingAddress.state }} {{ o.shippingAddress.zip }}
+        </p>
       </section>
 
       @if (canCancel()) {
-        <app-cancel-order class="mt-6 block" [canceling]="canceling()" [refunded]="o.state === 'Paid'" (confirmed)="cancel()" />
+        <app-cancel-order
+          class="mt-6 block"
+          [canceling]="canceling()"
+          [refunded]="o.state === 'Paid'"
+          (confirmed)="cancel()"
+        />
       }
       @if (o.state === 'Canceled') {
-        <div class="mt-6"><button app-button type="button" (click)="orderAgain(o)">Order again</button></div>
+        <div class="mt-6">
+          <button app-button type="button" (click)="orderAgain(o)">Order again</button>
+        </div>
       }
     } @else if (!loadError()) {
       <div class="mt-4"><app-skeleton height="16rem" /></div>
@@ -109,15 +147,23 @@ export class OrderPageComponent {
   protected readonly hasPayment = computed(() => {
     const order = this.order();
 
-    return order !== null && order.stockReservedAt !== null && (order.state === 'AwaitingPayment' || order.state === 'Canceled');
+    return (
+      order !== null &&
+      order.stockReservedAt !== null &&
+      (order.state === 'AwaitingPayment' || order.state === 'Canceled')
+    );
   });
 
-  private readonly millisecondsLeft = computed(() => Date.parse(this.order()?.paymentDeadline ?? '') - this.now());
+  private readonly millisecondsLeft = computed(
+    () => Date.parse(this.order()?.paymentDeadline ?? '') - this.now(),
+  );
 
   protected readonly timeLeft = computed(() => {
     const seconds = Math.ceil(this.millisecondsLeft() / SECOND);
 
-    return seconds > 0 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : null;
+    return seconds > 0
+      ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+      : null;
   });
 
   protected readonly explanation = computed(() => {
@@ -129,7 +175,9 @@ export class OrderPageComponent {
           ? 'Reserving your items is taking longer than usual. You can leave this page, the order is saved.'
           : 'Reserving your items…';
       case 'AwaitingPayment':
-        return this.millisecondsLeft() > 0 ? 'Your items are reserved.' : 'The time to pay is up. Waiting for the shop to close the order…';
+        return this.millisecondsLeft() > 0
+          ? 'Your items are reserved.'
+          : 'The time to pay is up. Waiting for the shop to close the order…';
       case 'Paid':
         return 'Your order is paid and waits for its shipment.';
       case 'Shipped':
@@ -219,7 +267,8 @@ export class OrderPageComponent {
           this.order.set(order);
         },
         error: (error) => {
-          this.isRefused = error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status);
+          this.isRefused =
+            error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status);
           this.loadError.set(extractErrorMessage(error));
         },
       });

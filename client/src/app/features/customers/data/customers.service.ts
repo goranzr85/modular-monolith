@@ -11,7 +11,9 @@ export class CustomersService {
   private readonly baseUrl = `${environment.apiBaseUrl}/customers`;
 
   list(page: number, pageSize: number, search: string): Observable<PagedResult<CustomerListItem>> {
-    return this.http.get<PagedResult<CustomerListItem>>(this.baseUrl, { params: { page, pageSize, search } });
+    return this.http.get<PagedResult<CustomerListItem>>(this.baseUrl, {
+      params: { page, pageSize, search },
+    });
   }
 
   get(id: string): Observable<CustomerDetails> {

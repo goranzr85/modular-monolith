@@ -11,7 +11,9 @@ export class WarehouseService {
   private readonly baseUrl = `${environment.apiBaseUrl}/stock`;
 
   list(page: number, pageSize: number, search: string): Observable<PagedResult<StockItem>> {
-    return this.http.get<PagedResult<StockItem>>(this.baseUrl, { params: { page, pageSize, search } });
+    return this.http.get<PagedResult<StockItem>>(this.baseUrl, {
+      params: { page, pageSize, search },
+    });
   }
 
   receive(sku: string, request: ReceiveStockRequest): Observable<void> {

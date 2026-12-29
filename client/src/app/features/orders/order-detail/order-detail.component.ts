@@ -1,5 +1,15 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subscription, catchError, repeat, takeWhile } from 'rxjs';
@@ -9,10 +19,22 @@ import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
-import { PAYMENT_STATUS_LABELS, PaymentDetails, REFUND_STATUS_LABELS, isRefundOpen } from '../../payments/data/payments.models';
+import {
+  PAYMENT_STATUS_LABELS,
+  PaymentDetails,
+  REFUND_STATUS_LABELS,
+  isRefundOpen,
+} from '../../payments/data/payments.models';
 import { PaymentsService } from '../../payments/data/payments.service';
 import { CancelOrderComponent } from '../cancel-order/cancel-order.component';
-import { CANCELLATION_REASON_LABELS, ORDERS_TO_SHIP, ORDER_STATE_LABELS, OrderDetails, canBeCanceled, canBeShipped } from '../data/orders.models';
+import {
+  CANCELLATION_REASON_LABELS,
+  ORDERS_TO_SHIP,
+  ORDER_STATE_LABELS,
+  OrderDetails,
+  canBeCanceled,
+  canBeShipped,
+} from '../data/orders.models';
 import { OrdersService } from '../data/orders.service';
 import { OrderItemsComponent } from '../order-items/order-items.component';
 
@@ -20,10 +42,24 @@ const REFUND_POLLING = 2_000;
 
 @Component({
   selector: 'app-order-detail',
-  imports: [CurrencyPipe, DatePipe, RouterLink, BannerComponent, ButtonComponent, SkeletonComponent, CancelOrderComponent, OrderItemsComponent],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    RouterLink,
+    BannerComponent,
+    ButtonComponent,
+    SkeletonComponent,
+    CancelOrderComponent,
+    OrderItemsComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/console/orders" [queryParams]="ordersToShip" class="text-sm text-text-muted hover:text-text">&larr; Orders</a>
+    <a
+      routerLink="/console/orders"
+      [queryParams]="ordersToShip"
+      class="text-sm text-text-muted hover:text-text"
+      >&larr; Orders</a
+    >
 
     @if (loadError(); as msg) {
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
@@ -33,7 +69,9 @@ const REFUND_POLLING = 2_000;
     }
 
     @if (order(); as o) {
-      <h1 class="mt-4 text-lg font-semibold text-text">Order <span class="font-mono">{{ o.number }}</span></h1>
+      <h1 class="mt-4 text-lg font-semibold text-text">
+        Order <span class="font-mono">{{ o.number }}</span>
+      </h1>
       <p class="mt-1 text-sm text-text" data-testid="state">
         {{ stateLabels[o.state] }}
         @if (o.cancellationReason; as reason) {
@@ -47,31 +85,46 @@ const REFUND_POLLING = 2_000;
           <dd class="mt-1 text-sm text-text">
             {{ o.recipient }}
             @if (canViewCustomer()) {
-              <a [routerLink]="['/console/customers', o.customerId]" class="ml-2 font-medium text-accent hover:text-accent-hover">View customer</a>
+              <a
+                [routerLink]="['/console/customers', o.customerId]"
+                class="ml-2 font-medium text-accent hover:text-accent-hover"
+                >View customer</a
+              >
             }
           </dd>
         </div>
         <div>
-          <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Shipping address</dt>
+          <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">
+            Shipping address
+          </dt>
           <dd class="mt-1 text-sm text-text">
-            {{ o.shippingAddress.street }}, {{ o.shippingAddress.city }}, {{ o.shippingAddress.state }} {{ o.shippingAddress.zip }}
+            {{ o.shippingAddress.street }}, {{ o.shippingAddress.city }},
+            {{ o.shippingAddress.state }} {{ o.shippingAddress.zip }}
           </dd>
         </div>
         @for (step of steps(); track step.label) {
           <div>
-            <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">{{ step.label }}</dt>
+            <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">
+              {{ step.label }}
+            </dt>
             <dd class="mt-1 text-sm text-text">{{ step.time | date: 'medium' }}</dd>
           </div>
         }
         @if (payment(); as p) {
           <div>
             <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Payment</dt>
-            <dd class="mt-1 text-sm text-text" data-testid="payment">{{ paymentLabels[p.status] }} · {{ p.amount | currency }}</dd>
+            <dd class="mt-1 text-sm text-text" data-testid="payment">
+              {{ paymentLabels[p.status] }} · {{ p.amount | currency }}
+            </dd>
           </div>
           @if (p.refundStatus; as status) {
             <div>
               <dt class="text-xs font-medium uppercase tracking-wide text-text-faint">Refund</dt>
-              <dd class="mt-1 text-sm" [class.text-danger]="status === 'Failed'" data-testid="refund">
+              <dd
+                class="mt-1 text-sm"
+                [class.text-danger]="status === 'Failed'"
+                data-testid="refund"
+              >
                 {{ refundLabels[status] }}
                 @if (refundedAt(); as time) {
                   <span class="text-text-muted">· {{ time | date: 'medium' }}</span>
@@ -85,10 +138,24 @@ const REFUND_POLLING = 2_000;
       <app-order-items class="mt-4 block" [order]="o" />
 
       @if (canShip()) {
-        <button app-button type="button" class="mt-4" [loading]="shipping()" [disabled]="canceling()" (click)="ship()">Confirm shipment</button>
+        <button
+          app-button
+          type="button"
+          class="mt-4"
+          [loading]="shipping()"
+          [disabled]="canceling()"
+          (click)="ship()"
+        >
+          Confirm shipment
+        </button>
       }
       @if (canCancel()) {
-        <app-cancel-order class="mt-4 block" [canceling]="canceling()" [refunded]="o.state === 'Paid'" (confirmed)="cancel()" />
+        <app-cancel-order
+          class="mt-4 block"
+          [canceling]="canceling()"
+          [refunded]="o.state === 'Paid'"
+          (confirmed)="cancel()"
+        />
       }
     } @else if (!loadError()) {
       <div class="mt-4"><app-skeleton height="16rem" /></div>
@@ -117,16 +184,24 @@ export class OrderDetailComponent {
   protected readonly shipping = signal(false);
   protected readonly ordersToShip = ORDERS_TO_SHIP;
 
-  protected readonly canViewCustomer = computed(() => this.auth.hasPermission(PERMISSIONS.customer.view));
+  protected readonly canViewCustomer = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.customer.view),
+  );
   protected readonly canShip = computed(() => {
     const order = this.order();
 
-    return order !== null && canBeShipped(order.state) && this.auth.hasPermission(PERMISSIONS.order.ship);
+    return (
+      order !== null && canBeShipped(order.state) && this.auth.hasPermission(PERMISSIONS.order.ship)
+    );
   });
   protected readonly canCancel = computed(() => {
     const order = this.order();
 
-    return order !== null && canBeCanceled(order.state) && this.auth.hasPermission(PERMISSIONS.order.cancel);
+    return (
+      order !== null &&
+      canBeCanceled(order.state) &&
+      this.auth.hasPermission(PERMISSIONS.order.cancel)
+    );
   });
 
   protected readonly refundedAt = computed(() => {
@@ -141,7 +216,10 @@ export class OrderDetailComponent {
     return [
       { label: 'Placed', time: order?.placedAt },
       { label: 'Stock reserved', time: order?.stockReservedAt },
-      { label: 'Pay until', time: order?.state === 'AwaitingPayment' ? order.paymentDeadline : null },
+      {
+        label: 'Pay until',
+        time: order?.state === 'AwaitingPayment' ? order.paymentDeadline : null,
+      },
       { label: 'Paid', time: order?.paidAt },
       { label: 'Shipped', time: order?.shippedAt },
       { label: 'Canceled', time: order?.canceledAt },
@@ -172,12 +250,10 @@ export class OrderDetailComponent {
 
   private change(request: Observable<unknown>): void {
     this.actionError.set(null);
-    request
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.afterChange(null),
-        error: (error) => this.afterChange(extractErrorMessage(error)),
-      });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.afterChange(null),
+      error: (error) => this.afterChange(extractErrorMessage(error)),
+    });
   }
 
   private afterChange(error: string | null): void {

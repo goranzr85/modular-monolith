@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { EMPTY, catchError, filter, map, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
@@ -8,7 +15,12 @@ import { PaymentsService } from '../../features/payments/data/payments.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 import { CONSOLE_AREAS, FAILED_REFUNDS_PATH } from '../console-areas';
 
-const SAME_AREA: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' };
+const SAME_AREA: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
 
 @Component({
   selector: 'app-shell',
@@ -19,7 +31,9 @@ const SAME_AREA: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored
     <div class="min-h-full flex flex-col">
       <header class="border-b border-border bg-surface">
         <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-          <a routerLink="/console" class="font-semibold tracking-tight text-text">Operator Console</a>
+          <a routerLink="/console" class="font-semibold tracking-tight text-text"
+            >Operator Console</a
+          >
           <a routerLink="/" class="text-sm text-text-muted hover:text-text">Storefront</a>
 
           <nav class="flex flex-1 items-center gap-1">
@@ -33,7 +47,11 @@ const SAME_AREA: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored
               >
                 {{ item.title }}
                 @if (item.path === failedRefundsPath && failedRefunds()) {
-                  <span class="ml-1 rounded-full bg-danger px-1.5 text-xs text-white" data-testid="failed-refunds">{{ failedRefunds() }}</span>
+                  <span
+                    class="ml-1 rounded-full bg-danger px-1.5 text-xs text-white"
+                    data-testid="failed-refunds"
+                    >{{ failedRefunds() }}</span
+                  >
                 }
               </a>
             }
@@ -57,7 +75,6 @@ const SAME_AREA: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored
       <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <router-outlet />
       </main>
-
     </div>
   `,
 })
@@ -83,5 +100,6 @@ export class ShellComponent {
     { initialValue: 0 },
   );
 
-  protected visibleNavItems = () => CONSOLE_AREAS.filter((area) => this.auth.hasAnyPermission(area.permissions));
+  protected visibleNavItems = () =>
+    CONSOLE_AREAS.filter((area) => this.auth.hasAnyPermission(area.permissions));
 }

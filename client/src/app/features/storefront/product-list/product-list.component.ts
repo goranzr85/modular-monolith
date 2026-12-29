@@ -1,5 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  numberAttribute,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
@@ -20,7 +28,14 @@ const DEFAULT_PAGE_SIZE = 20;
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-xl font-semibold text-text">Products</h1>
       <form role="search" class="flex gap-2" (submit)="find($event, box.value)">
-        <input #box type="search" class="app-input w-64" aria-label="Search products" placeholder="Search by name or SKU" [value]="search() ?? ''" />
+        <input
+          #box
+          type="search"
+          class="app-input w-64"
+          aria-label="Search products"
+          placeholder="Search by name or SKU"
+          [value]="search() ?? ''"
+        />
         <button type="submit" class="app-input w-auto">Search</button>
       </form>
     </div>
@@ -39,7 +54,11 @@ const DEFAULT_PAGE_SIZE = 20;
           <li class="app-card overflow-hidden">
             <a [routerLink]="['/products', product.sku]" class="block hover:bg-bg">
               @if (product.imageUrl) {
-                <img [src]="catalog.imageSource(product.imageUrl)" [alt]="product.name" class="aspect-square w-full object-cover" />
+                <img
+                  [src]="catalog.imageSource(product.imageUrl)"
+                  [alt]="product.name"
+                  class="aspect-square w-full object-cover"
+                />
               } @else {
                 <div class="aspect-square w-full bg-skeleton-base"></div>
               }
@@ -77,7 +96,11 @@ export class ProductListComponent {
   protected readonly pageNumber = computed(() => numberAttribute(this.page(), 1));
   protected readonly size = computed(() => numberAttribute(this.pageSize(), DEFAULT_PAGE_SIZE));
 
-  private readonly query = computed(() => ({ page: this.pageNumber(), pageSize: this.size(), search: this.search() ?? '' }));
+  private readonly query = computed(() => ({
+    page: this.pageNumber(),
+    pageSize: this.size(),
+    search: this.search() ?? '',
+  }));
 
   protected readonly products = toSignal(
     toObservable(this.query).pipe(

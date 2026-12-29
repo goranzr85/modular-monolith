@@ -1,0 +1,14 @@
+src/app/core/cart/cart.service.spec.ts
+src/app/features/customers/customer-detail/customer-detail.component.spec.ts
+src/app/features/orders/order-detail/order-detail.component.spec.ts
+src/app/features/orders/order-detail/order-payment-details.spec.ts
+src/app/features/orders/order-detail/ship-order.spec.ts
+src/app/features/orders/order-list/order-list.component.spec.ts
+src/app/features/payments/failed-refunds/failed-refunds.component.spec.ts
+src/app/features/storefront/card-payment/card-payment.component.spec.ts
+src/app/features/storefront/checkout-page/checkout-page.component.spec.ts
+src/app/features/storefront/checkout-page/place-order.spec.ts
+src/app/features/storefront/data/cart-contents.spec.ts
+src/app/features/storefront/order-page/order-page.component.spec.ts
+src/app/features/storefront/order-payment/order-card-payment.spec.ts
+src/app/features/storefront/order-payment/order-payment.component.spec.ts

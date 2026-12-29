@@ -27,12 +27,14 @@ import { CONSOLE_AREAS } from '../../layout/console-areas';
       </div>
     } @else {
       <div class="app-card mt-6 p-5 text-sm text-text-muted">
-        Your account doesn't have access to any area yet. Contact an administrator to have a role assigned.
+        Your account doesn't have access to any area yet. Contact an administrator to have a role
+        assigned.
       </div>
     }
   `,
 })
 export class HomeComponent {
   protected readonly auth = inject(AuthService);
-  protected visibleCards = () => CONSOLE_AREAS.filter((area) => this.auth.hasAnyPermission(area.permissions));
+  protected visibleCards = () =>
+    CONSOLE_AREAS.filter((area) => this.auth.hasAnyPermission(area.permissions));
 }

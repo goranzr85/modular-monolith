@@ -29,7 +29,9 @@ import { OrderDetails } from '../data/orders.models';
               </td>
               <td class="px-4 py-3 text-right tabular-nums">{{ item.price | currency: 'USD' }}</td>
               <td class="px-4 py-3 text-right tabular-nums">{{ item.quantity }}</td>
-              <td class="px-4 py-3 text-right tabular-nums">{{ item.price * item.quantity | currency: 'USD' }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">
+                {{ item.price * item.quantity | currency: 'USD' }}
+              </td>
             </tr>
           }
         </tbody>

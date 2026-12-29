@@ -1,6 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { extractErrorMessage } from '../../../core/models/problem-details';
@@ -40,8 +51,18 @@ const SLOW_POLLING = 10 * SECOND;
     } @else if (canPay()) {
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <button app-button type="button" [loading]="paying()" (click)="pay(true)">Pay</button>
-        <button app-button type="button" variant="secondary" [disabled]="paying()" (click)="pay(false)">Decline</button>
-        <span class="text-sm text-text-muted">{{ order().total | currency }}. Test payment, no card is charged.</span>
+        <button
+          app-button
+          type="button"
+          variant="secondary"
+          [disabled]="paying()"
+          (click)="pay(false)"
+        >
+          Decline
+        </button>
+        <span class="text-sm text-text-muted"
+          >{{ order().total | currency }}. Test payment, no card is charged.</span
+        >
       </div>
     }
   `,
@@ -98,7 +119,9 @@ export class OrderPaymentComponent {
       case 'Failed':
         return 'Your refund did not go through. The shop will contact you to return the money.';
       default:
-        return payment?.status === 'Paid' ? 'Your refund is being prepared. You get the full amount back.' : null;
+        return payment?.status === 'Paid'
+          ? 'Your refund is being prepared. You get the full amount back.'
+          : null;
     }
   });
 
@@ -125,7 +148,10 @@ export class OrderPaymentComponent {
       .payWithFakeGateway(this.order().id, succeeded)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterPay(succeeded ? null : 'Your card was declined. You can try again until the time is up.'),
+        next: () =>
+          this.afterPay(
+            succeeded ? null : 'Your card was declined. You can try again until the time is up.',
+          ),
         error: (error) => this.afterPay(extractErrorMessage(error)),
       });
   }
