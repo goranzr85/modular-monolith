@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -35,8 +39,13 @@ describe('Placing an order', () => {
     http
       .expectOne((request) => request.url.endsWith('/my/profile'))
       .flush(profile ?? {}, profile ? {} : { status: 404, statusText: 'Not Found' });
-    http.match((request) => request.url.endsWith('/availability')).forEach((request) => request.flush([]));
-    for (const [sku, price] of [['A', 5], ['B', 2]]) {
+    http
+      .match((request) => request.url.endsWith('/availability'))
+      .forEach((request) => request.flush([]));
+    for (const [sku, price] of [
+      ['A', 5],
+      ['B', 2],
+    ]) {
       http
         .expectOne((request) => request.url.endsWith(`/products/${sku}`))
         .flush({ sku, name: `Product ${sku}`, price, imageUrl: null, description: '', version: 1 });
@@ -46,10 +55,14 @@ describe('Placing an order', () => {
 
   async function place(): Promise<TestRequest> {
     button('Place order').click();
-    http.expectOne((request) => request.method === 'PUT' && request.url.endsWith('/my/profile')).flush(null);
+    http
+      .expectOne((request) => request.method === 'PUT' && request.url.endsWith('/my/profile'))
+      .flush(null);
     await fixture.whenStable();
 
-    return http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/my/orders'));
+    return http.expectOne(
+      (request) => request.method === 'POST' && request.url.endsWith('/my/orders'),
+    );
   }
 
   async function refuse(request: TestRequest, problem: object): Promise<void> {
@@ -64,7 +77,14 @@ describe('Placing an order', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { firstName: signal('Nora'), lastName: signal('New'), email: signal('nora@example.test') } },
+        {
+          provide: AuthService,
+          useValue: {
+            firstName: signal('Nora'),
+            lastName: signal('New'),
+            email: signal('nora@example.test'),
+          },
+        },
       ],
     });
     const cart = TestBed.inject(CartService);
@@ -107,7 +127,13 @@ describe('Placing an order', () => {
   it('shows the prices of the answer and sends them with the same id after a new confirmation', async () => {
     await open();
     const first = await place();
-    await refuse(first, { detail: 'Some prices have changed.', prices: [{ sku: 'A', price: 6 }, { sku: 'B', price: 2 }] });
+    await refuse(first, {
+      detail: 'Some prices have changed.',
+      prices: [
+        { sku: 'A', price: 6 },
+        { sku: 'B', price: 2 },
+      ],
+    });
 
     expect(text()).toContain('Some prices have changed.');
     expect(text()).toContain('$6.00 each, was $5.00');
@@ -120,12 +146,19 @@ describe('Placing an order', () => {
 
   it('points out a product that cannot be ordered and removes it', async () => {
     await open();
-    await refuse(await place(), { detail: 'These products cannot be ordered: B.', unknownSkus: ['B'] });
+    await refuse(await place(), {
+      detail: 'These products cannot be ordered: B.',
+      unknownSkus: ['B'],
+    });
     expect(text()).toContain('cannot be ordered');
 
     fixture.nativeElement.querySelector('[aria-label="Remove Product B"]').click();
 
-    expect(TestBed.inject(CartService).items().map((item) => item.sku)).toEqual(['A']);
+    expect(
+      TestBed.inject(CartService)
+        .items()
+        .map((item) => item.sku),
+    ).toEqual(['A']);
   });
 
   it('takes a new id when the old one cannot be used', async () => {
@@ -151,7 +184,9 @@ describe('Placing an order', () => {
     const id = TestBed.inject(PendingOrderService).idToPlace();
     await open();
 
-    http.expectOne((request) => request.url.endsWith(`/my/orders/${id}`)).flush({ id, state: 'Placed', stockReservedAt: null, items: [] });
+    http
+      .expectOne((request) => request.url.endsWith(`/my/orders/${id}`))
+      .flush({ id, state: 'Placed', stockReservedAt: null, items: [] });
 
     expect(navigate).toHaveBeenCalledWith(['/orders', id], { replaceUrl: true });
   });

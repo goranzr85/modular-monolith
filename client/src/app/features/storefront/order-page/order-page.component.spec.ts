@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { CartService } from '../../../core/cart/cart.service';
@@ -35,9 +39,14 @@ describe('OrderPageComponent', () => {
     ...changes,
   });
   const reserved = (): OrderDetails =>
-    order({ state: 'AwaitingPayment', stockReservedAt: NOW.toISOString(), paymentDeadline: '2026-12-24T10:30:00Z' });
+    order({
+      state: 'AwaitingPayment',
+      stockReservedAt: NOW.toISOString(),
+      paymentDeadline: '2026-12-24T10:30:00Z',
+    });
 
-  const isRead = (request: { method: string; url: string }) => request.method === 'GET' && request.url.endsWith(`/my/orders/${id}`);
+  const isRead = (request: { method: string; url: string }) =>
+    request.method === 'GET' && request.url.endsWith(`/my/orders/${id}`);
   const text = (): string => fixture.nativeElement.textContent;
 
   function answer(details: OrderDetails): void {
@@ -57,13 +66,17 @@ describe('OrderPageComponent', () => {
   }
 
   function cancelRequest(): TestRequest {
-    return http.expectOne((request) => request.method === 'POST' && request.url.endsWith(`/my/orders/${id}/cancel`));
+    return http.expectOne(
+      (request) => request.method === 'POST' && request.url.endsWith(`/my/orders/${id}/cancel`),
+    );
   }
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['setInterval', 'clearInterval', 'Date'] });
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
     cart = TestBed.inject(CartService);
     cart.add('A', 5);
     cart.setQuantity('A', 2);
@@ -90,7 +103,9 @@ describe('OrderPageComponent', () => {
     answer(reserved());
 
     expect(cart.count()).toBe(0);
-    expect(fixture.nativeElement.querySelector('[data-testid=time-left]').textContent).toBe('29:58');
+    expect(fixture.nativeElement.querySelector('[data-testid=time-left]').textContent).toBe(
+      '29:58',
+    );
   });
 
   it('says that the reservation takes longer after 15 seconds', () => {
@@ -132,7 +147,14 @@ describe('OrderPageComponent', () => {
   });
 
   it('shows why an order was canceled, keeps the cart and stops asking', () => {
-    answer(order({ state: 'Canceled', cancellationReason: 'OutOfStock', missingSkus: ['A'], canceledAt: NOW.toISOString() }));
+    answer(
+      order({
+        state: 'Canceled',
+        cancellationReason: 'OutOfStock',
+        missingSkus: ['A'],
+        canceledAt: NOW.toISOString(),
+      }),
+    );
 
     expect(text()).toContain('Some items were not available');
     expect(text()).toContain('Not enough in stock');
@@ -147,7 +169,13 @@ describe('OrderPageComponent', () => {
     expect(text()).toContain('The time to pay is up.');
     expect(text()).not.toContain('Time left to pay');
     pass(2);
-    answer(order({ state: 'Canceled', cancellationReason: 'PaymentExpired', stockReservedAt: NOW.toISOString() }));
+    answer(
+      order({
+        state: 'Canceled',
+        cancellationReason: 'PaymentExpired',
+        stockReservedAt: NOW.toISOString(),
+      }),
+    );
     expect(text()).toContain('The order was not paid in time.');
   });
 
@@ -158,7 +186,13 @@ describe('OrderPageComponent', () => {
 
     click('Yes, cancel it');
     cancelRequest().flush(null, { status: 204, statusText: 'No Content' });
-    answer(order({ state: 'Canceled', cancellationReason: 'CanceledByCustomer', stockReservedAt: NOW.toISOString() }));
+    answer(
+      order({
+        state: 'Canceled',
+        cancellationReason: 'CanceledByCustomer',
+        stockReservedAt: NOW.toISOString(),
+      }),
+    );
 
     expect(text()).toContain('You canceled this order.');
   });
@@ -186,7 +220,9 @@ describe('OrderPageComponent', () => {
   });
 
   it('stops asking for an order that does not exist', () => {
-    http.expectOne(isRead).flush({ detail: 'It was not found.' }, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne(isRead)
+      .flush({ detail: 'It was not found.' }, { status: 404, statusText: 'Not Found' });
     TestBed.tick();
 
     expect(text()).toContain('It was not found.');

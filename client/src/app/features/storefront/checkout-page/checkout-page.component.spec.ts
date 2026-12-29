@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -22,7 +26,8 @@ describe('CheckoutPageComponent', () => {
 
   const profileRequest = (method: string): TestRequest =>
     http.expectOne((request) => request.method === method && request.url.endsWith('/my/profile'));
-  const input = (name: string): HTMLInputElement => fixture.nativeElement.querySelector(`[formControlName=${name}]`);
+  const input = (name: string): HTMLInputElement =>
+    fixture.nativeElement.querySelector(`[formControlName=${name}]`);
 
   function type(name: string, value: string): void {
     input(name).value = value;
@@ -41,7 +46,14 @@ describe('CheckoutPageComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { firstName: signal('Nora'), lastName: signal('New'), email: signal('nora@example.test') } },
+        {
+          provide: AuthService,
+          useValue: {
+            firstName: signal('Nora'),
+            lastName: signal('New'),
+            email: signal('nora@example.test'),
+          },
+        },
       ],
     });
     TestBed.inject(CartService).add('A', 5);
@@ -81,7 +93,10 @@ describe('CheckoutPageComponent', () => {
     await fixture.whenStable();
 
     const { email: _, ...details } = PROFILE;
-    expect(put.request.body).toEqual({ ...details, shippingAddress: { ...PROFILE.shippingAddress, street: '2 Second St' } });
+    expect(put.request.body).toEqual({
+      ...details,
+      shippingAddress: { ...PROFILE.shippingAddress, street: '2 Second St' },
+    });
     expect(fixture.nativeElement.textContent).toContain('Your address is saved.');
     expect(TestBed.inject(CartService).count()).toBe(1);
   });

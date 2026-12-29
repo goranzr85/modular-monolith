@@ -23,7 +23,10 @@ describe('OrderListComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'orders', component: OrderListComponent }], withComponentInputBinding()),
+        provideRouter(
+          [{ path: 'orders', component: OrderListComponent }],
+          withComponentInputBinding(),
+        ),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -49,7 +52,9 @@ describe('OrderListComponent', () => {
   it('keeps the chosen state in the address and starts at the first page', async () => {
     await harness.navigateByUrl('/orders?state=Paid');
     await expectRequest('Paid', '1');
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-pagination button:last-of-type')!.click();
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>('app-pagination button:last-of-type')!
+      .click();
     await harness.fixture.whenStable();
     await expectRequest('Paid', '2');
 
@@ -60,7 +65,10 @@ describe('OrderListComponent', () => {
   });
 
   it('keeps the customer when the state changes, until all customers are shown', async () => {
-    const expectCustomer = async (customerId: string | null, state: string | null): Promise<void> => {
+    const expectCustomer = async (
+      customerId: string | null,
+      state: string | null,
+    ): Promise<void> => {
       const request = http.expectOne((r) => r.url.endsWith('/api/orders'));
       expect(request.request.params.get('customerId')).toBe(customerId);
       expect(request.request.params.get('state')).toBe(state);
@@ -69,7 +77,9 @@ describe('OrderListComponent', () => {
       await harness.fixture.whenStable();
     };
     const showAll = (): HTMLAnchorElement | undefined =>
-      Array.from(harness.routeNativeElement!.querySelectorAll('a')).find((a) => a.textContent?.includes('Show all customers'));
+      Array.from(harness.routeNativeElement!.querySelectorAll('a')).find((a) =>
+        a.textContent?.includes('Show all customers'),
+      );
 
     await harness.navigateByUrl('/orders?customerId=c-1');
     await expectCustomer('c-1', null);

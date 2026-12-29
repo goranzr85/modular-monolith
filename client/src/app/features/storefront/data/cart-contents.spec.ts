@@ -11,7 +11,9 @@ describe('CartContents', () => {
   function open(): CartContents {
     const contents = TestBed.inject(CartContents);
     TestBed.tick();
-    http.match((request) => request.url.endsWith('/availability')).forEach((request) => request.flush([]));
+    http
+      .match((request) => request.url.endsWith('/availability'))
+      .forEach((request) => request.flush([]));
     return contents;
   }
 
@@ -23,7 +25,9 @@ describe('CartContents', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), CartContents] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), CartContents],
+    });
     cart = TestBed.inject(CartService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -58,7 +62,9 @@ describe('CartContents', () => {
   it('keeps an item whose product is gone, without a price', () => {
     cart.add('A', 5);
     const contents = open();
-    http.expectOne((request) => request.url.endsWith('/products/A')).flush({}, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne((request) => request.url.endsWith('/products/A'))
+      .flush({}, { status: 404, statusText: 'Not Found' });
 
     expect(contents.hasMissingProducts()).toBe(true);
     expect(contents.total()).toBe(0);
@@ -68,7 +74,9 @@ describe('CartContents', () => {
   it('says so when the catalog cannot be read, and leaves the cart alone', () => {
     cart.add('A', 5);
     const contents = open();
-    http.expectOne((request) => request.url.endsWith('/products/A')).flush({}, { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne((request) => request.url.endsWith('/products/A'))
+      .flush({}, { status: 500, statusText: 'Server Error' });
 
     expect(contents.rows()).toBeNull();
     expect(contents.errorMessage()).not.toBeNull();

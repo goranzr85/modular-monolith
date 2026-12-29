@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OrderDetails } from '../../orders/data/orders.models';
 import { PaymentDetails } from '../../payments/data/payments.models';
@@ -44,7 +48,8 @@ describe('OrderPaymentComponent', () => {
 
   const text = (): string => fixture.nativeElement.textContent;
   const buttons = (): HTMLButtonElement[] => [...fixture.nativeElement.querySelectorAll('button')];
-  const isRead = (request: { method: string; url: string }) => request.method === 'GET' && request.url.endsWith('/my/payments/o-1');
+  const isRead = (request: { method: string; url: string }) =>
+    request.method === 'GET' && request.url.endsWith('/my/payments/o-1');
 
   function open(order: OrderDetails): void {
     fixture.componentRef.setInput('order', order);
@@ -57,7 +62,9 @@ describe('OrderPaymentComponent', () => {
   }
 
   function answerMissing(): void {
-    http.expectOne(isRead).flush({ detail: 'It was not found.' }, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne(isRead)
+      .flush({ detail: 'It was not found.' }, { status: 404, statusText: 'Not Found' });
     TestBed.tick();
   }
 
@@ -67,12 +74,16 @@ describe('OrderPaymentComponent', () => {
   }
 
   function click(label: string): void {
-    buttons().find((button) => button.textContent!.trim() === label)!.click();
+    buttons()
+      .find((button) => button.textContent!.trim() === label)!
+      .click();
     TestBed.tick();
   }
 
   function post(path: string): TestRequest {
-    return http.expectOne((request) => request.method === 'POST' && request.url.endsWith(`/my/payments/o-1/${path}`));
+    return http.expectOne(
+      (request) => request.method === 'POST' && request.url.endsWith(`/my/payments/o-1/${path}`),
+    );
   }
 
   function report(succeeded: boolean): void {
@@ -85,7 +96,9 @@ describe('OrderPaymentComponent', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['setInterval', 'clearInterval', 'Date'] });
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OrderPaymentComponent);
     changes = 0;
@@ -150,7 +163,10 @@ describe('OrderPaymentComponent', () => {
     open(ORDER);
     answer(PAYMENT);
     click('Pay');
-    post('client-secret').flush({ detail: 'This order is canceled.' }, { status: 409, statusText: 'Conflict' });
+    post('client-secret').flush(
+      { detail: 'This order is canceled.' },
+      { status: 409, statusText: 'Conflict' },
+    );
     TestBed.tick();
     answer({ ...PAYMENT, status: 'Canceled' });
 

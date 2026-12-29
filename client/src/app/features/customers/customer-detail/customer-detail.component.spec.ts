@@ -13,7 +13,10 @@ describe('CustomerDetailComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AuthService, useValue: { hasPermission: (permission: string) => permissions.includes(permission) } },
+        {
+          provide: AuthService,
+          useValue: { hasPermission: (permission: string) => permissions.includes(permission) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(CustomerDetailComponent);
@@ -34,7 +37,9 @@ describe('CustomerDetailComponent', () => {
     const element: HTMLElement = fixture.nativeElement;
     expect(element.querySelector('h1')!.textContent).toContain('Ana');
 
-    return Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.includes('View orders'))?.getAttribute('href');
+    return Array.from(element.querySelectorAll('a'))
+      .find((a) => a.textContent?.includes('View orders'))
+      ?.getAttribute('href');
   }
 
   it('links to the orders of the customer', async () => {
