@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
@@ -82,6 +82,7 @@ export class EditProductComponent implements OnInit {
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
   private image: File | null = null;
 
   protected readonly saving = signal(false);
@@ -144,10 +145,20 @@ export class EditProductComponent implements OnInit {
       .subscribe({
         next: () => {
           this.notifications.success(`Product ${sku} updated.`);
-          this.router.navigateByUrl('/console/catalog');
+
+          if (!this.destroyRef.destroyed) {
+            void this.router.navigateByUrl('/console/catalog');
+          }
         },
         error: (error) => {
-          this.errorMessage.set(extractErrorMessage(error));
+          const message = extractErrorMessage(error);
+
+          if (this.destroyRef.destroyed) {
+            this.notifications.error(`The changes to ${sku} were not fully saved. ${message}`);
+            return;
+          }
+
+          this.errorMessage.set(message);
           this.conflict.set(error instanceof HttpErrorResponse && error.status === 409);
         },
       });

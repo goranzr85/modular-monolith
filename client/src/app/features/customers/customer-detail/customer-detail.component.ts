@@ -64,9 +64,11 @@ export class CustomerDetailComponent {
   protected readonly canViewOrders = computed(() => this.auth.hasPermission(PERMISSIONS.order.view));
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       this.loading.set(true);
-      this.customersService.get(this.id()).subscribe({
+      this.errorMessage.set(null);
+
+      const request = this.customersService.get(this.id()).subscribe({
         next: (customer) => {
           this.customer.set(customer);
           this.loading.set(false);
@@ -76,6 +78,7 @@ export class CustomerDetailComponent {
           this.loading.set(false);
         },
       });
+      onCleanup(() => request.unsubscribe());
     });
   }
 }
