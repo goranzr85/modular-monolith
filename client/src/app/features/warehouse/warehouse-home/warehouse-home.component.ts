@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap, tap } from 'rxjs';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 import { extractErrorMessage } from '../../../core/models/problem-details';
+import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { PaginationComponent } from '../../../shared/ui/pagination/pagination.component';
 import { WarehouseService } from '../data/warehouse.service';
 
 @Component({
   selector: 'app-warehouse-home',
-  imports: [RouterLink, BannerComponent, PaginationComponent],
+  imports: [RouterLink, HasPermissionDirective, BannerComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="text-lg font-semibold text-text">Warehouse</h1>
@@ -42,8 +44,8 @@ import { WarehouseService } from '../data/warehouse.service';
                 <td class="px-4 py-3 text-right">{{ item.reserved }}</td>
                 <td class="px-4 py-3 text-right">{{ item.available }}</td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                  <a routerLink="receive" [queryParams]="{ sku: item.sku }" class="font-medium text-accent hover:text-accent-hover">Receive</a>
-                  <a routerLink="adjust" [queryParams]="{ sku: item.sku }" class="ml-3 font-medium text-accent hover:text-accent-hover">Adjust</a>
+                  <a *appHasPermission="permissions.warehouse.update" routerLink="receive" [queryParams]="{ sku: item.sku }" class="font-medium text-accent hover:text-accent-hover">Receive</a>
+                  <a *appHasPermission="permissions.warehouse.update" routerLink="adjust" [queryParams]="{ sku: item.sku }" class="ml-3 font-medium text-accent hover:text-accent-hover">Adjust</a>
                 </td>
               </tr>
             } @empty {
@@ -67,6 +69,7 @@ import { WarehouseService } from '../data/warehouse.service';
 export class WarehouseHomeComponent {
   private readonly warehouse = inject(WarehouseService);
 
+  protected readonly permissions = PERMISSIONS;
   protected readonly page = signal(1);
   protected readonly pageSize = signal(20);
   protected readonly search = signal('');

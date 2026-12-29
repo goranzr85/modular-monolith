@@ -4,14 +4,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
 import { CartService } from '../../core/cart/cart.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
-
-const OPERATOR_PERMISSIONS = [
-  PERMISSIONS.catalog.create,
-  PERMISSIONS.catalog.update,
-  PERMISSIONS.customer.view,
-  PERMISSIONS.order.view,
-  PERMISSIONS.warehouse.update,
-];
+import { CONSOLE_PERMISSIONS } from '../console-areas';
 
 @Component({
   selector: 'app-storefront-layout',
@@ -58,5 +51,5 @@ export class StorefrontLayoutComponent {
   protected readonly auth = inject(AuthService);
   protected readonly cart = inject(CartService);
   protected readonly hasOrders = computed(() => this.auth.hasPermission(PERMISSIONS.order.own));
-  protected readonly isOperator = computed(() => this.auth.hasAnyPermission(OPERATOR_PERMISSIONS));
+  protected readonly isOperator = computed(() => this.auth.hasAnyPermission(CONSOLE_PERMISSIONS));
 }

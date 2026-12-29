@@ -6,15 +6,17 @@ import { CreateProductComponent } from './create-product/create-product.componen
 import { EditProductComponent } from './edit-product/edit-product.component';
 
 export const CATALOG_ROUTES: Routes = [
-  { path: '', component: CatalogHomeComponent },
+  { path: '', title: 'Catalog', component: CatalogHomeComponent },
   {
     path: 'create',
+    title: 'New product',
     component: CreateProductComponent,
     canActivate: [authGuard],
     data: { permission: PERMISSIONS.catalog.create },
   },
   {
     path: 'edit/:sku',
+    title: 'Edit product',
     component: EditProductComponent,
     canActivate: [authGuard],
     data: { permission: PERMISSIONS.catalog.update },

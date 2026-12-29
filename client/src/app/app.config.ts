@@ -1,5 +1,5 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   provideKeycloak,
@@ -9,12 +9,14 @@ import {
 import { routes } from './app.routes';
 import { environment } from '../environments/environment';
 import { KeycloakSession } from './core/auth/keycloak-session.service';
+import { AppTitleStrategy } from './core/services/app-title.strategy';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
+    { provide: TitleStrategy, useExisting: AppTitleStrategy },
 
     provideKeycloak({
       config: {

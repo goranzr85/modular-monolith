@@ -3,6 +3,6 @@ import { CustomerDetailComponent } from './customer-detail/customer-detail.compo
 import { CustomerListComponent } from './customer-list/customer-list.component';
 
 export const CUSTOMERS_ROUTES: Routes = [
-  { path: '', component: CustomerListComponent },
-  { path: ':id', component: CustomerDetailComponent },
+  { path: '', title: 'Customers', component: CustomerListComponent },
+  { path: ':id', title: 'Customer', component: CustomerDetailComponent },
 ];

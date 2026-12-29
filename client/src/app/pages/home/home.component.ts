@@ -1,44 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Params, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { PERMISSIONS } from '../../core/auth/permissions';
-import { ORDERS_TO_SHIP } from '../../features/orders/data/orders.models';
-
-interface HomeCard {
-  title: string;
-  description: string;
-  path: string;
-  queryParams?: Params;
-  permissions: readonly string[];
-}
-
-const CARDS: HomeCard[] = [
-  {
-    title: 'Catalog',
-    description: 'Create and update product listings.',
-    path: '/console/catalog',
-    permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update],
-  },
-  {
-    title: 'Customers',
-    description: 'Look up customers and their details.',
-    path: '/console/customers',
-    permissions: [PERMISSIONS.customer.view],
-  },
-  {
-    title: 'Orders',
-    description: 'Ship paid orders and look up the others.',
-    path: '/console/orders',
-    queryParams: ORDERS_TO_SHIP,
-    permissions: [PERMISSIONS.order.view],
-  },
-  {
-    title: 'Warehouse',
-    description: 'Receive and adjust stock on hand.',
-    path: '/console/warehouse',
-    permissions: [PERMISSIONS.warehouse.update],
-  },
-];
+import { CONSOLE_AREAS } from '../../layout/console-areas';
 
 @Component({
   selector: 'app-home',
@@ -71,5 +34,5 @@ const CARDS: HomeCard[] = [
 })
 export class HomeComponent {
   protected readonly auth = inject(AuthService);
-  protected visibleCards = () => CARDS.filter((c) => this.auth.hasAnyPermission(c.permissions));
+  protected visibleCards = () => CONSOLE_AREAS.filter((area) => this.auth.hasAnyPermission(area.permissions));
 }

@@ -15,11 +15,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
           <span>Rows per page</span>
           <select
             class="app-input w-auto py-1"
-            [value]="pageSize()"
             (change)="onPageSizeChange($event)"
           >
             @for (size of pageSizeOptions(); track size) {
-              <option [value]="size">{{ size }}</option>
+              <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
             }
           </select>
         </label>
