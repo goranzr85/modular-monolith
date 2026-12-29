@@ -58,4 +58,30 @@ describe('OrderListComponent', () => {
     await harness.fixture.whenStable();
     await expectRequest('Shipped', '1');
   });
+
+  it('keeps the customer when the state changes, until all customers are shown', async () => {
+    const expectCustomer = async (customerId: string | null, state: string | null): Promise<void> => {
+      const request = http.expectOne((r) => r.url.endsWith('/api/orders'));
+      expect(request.request.params.get('customerId')).toBe(customerId);
+      expect(request.request.params.get('state')).toBe(state);
+      expect(request.request.params.get('page')).toBe('1');
+      request.flush({ items: [], page: 1, pageSize: 20, totalCount: 0 });
+      await harness.fixture.whenStable();
+    };
+    const showAll = (): HTMLAnchorElement | undefined =>
+      Array.from(harness.routeNativeElement!.querySelectorAll('a')).find((a) => a.textContent?.includes('Show all customers'));
+
+    await harness.navigateByUrl('/orders?customerId=c-1');
+    await expectCustomer('c-1', null);
+
+    select().value = 'Paid';
+    select().dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    await expectCustomer('c-1', 'Paid');
+
+    showAll()!.click();
+    await harness.fixture.whenStable();
+    await expectCustomer(null, 'Paid');
+    expect(showAll()).toBeUndefined();
+  });
 });

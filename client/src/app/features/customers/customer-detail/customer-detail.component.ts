@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
+import { PERMISSIONS } from '../../../core/auth/permissions';
 import { CustomersService } from '../data/customers.service';
 import { CustomerDetails } from '../data/customers.models';
 import { SkeletonComponent } from '../../../shared/ui/skeleton/skeleton.component';
@@ -42,11 +44,16 @@ import { extractErrorMessage } from '../../../core/models/problem-details';
           <dd class="mt-1 text-sm text-text">{{ c.phone || '—' }}</dd>
         </div>
       </dl>
+
+      @if (canViewOrders()) {
+        <a routerLink="/console/orders" [queryParams]="{ customerId: id() }" class="mt-4 inline-block text-sm font-medium text-accent hover:text-accent-hover">View orders</a>
+      }
     }
   `,
 })
 export class CustomerDetailComponent {
   private readonly customersService = inject(CustomersService);
+  private readonly auth = inject(AuthService);
 
   /** Bound automatically from the `:id` route param via withComponentInputBinding(). */
   readonly id = input.required<string>();
@@ -54,6 +61,7 @@ export class CustomerDetailComponent {
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly customer = signal<CustomerDetails | null>(null);
+  protected readonly canViewOrders = computed(() => this.auth.hasPermission(PERMISSIONS.order.view));
 
   constructor() {
     effect(() => {
