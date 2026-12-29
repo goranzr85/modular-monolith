@@ -1,39 +1,41 @@
-import { Injectable, effect, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'theme';
 
-function systemPrefersDark(): boolean {
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
-
-function initialTheme(): Theme {
+function storedTheme(): Theme | null {
   const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') {
-    return stored;
-  }
-  return systemPrefersDark() ? 'dark' : 'light';
+  return stored === 'light' || stored === 'dark' ? stored : null;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  readonly theme = signal<Theme>(initialTheme());
+  private readonly systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+  private readonly systemTheme = signal<Theme>(this.systemDark?.matches ? 'dark' : 'light');
+  private readonly chosenTheme = signal<Theme | null>(storedTheme());
+
+  readonly theme = computed<Theme>(() => this.chosenTheme() ?? this.systemTheme());
 
   constructor() {
+    const follow = (event: MediaQueryListEvent) =>
+      this.systemTheme.set(event.matches ? 'dark' : 'light');
+    this.systemDark?.addEventListener('change', follow);
+    inject(DestroyRef).onDestroy(() => this.systemDark?.removeEventListener('change', follow));
+
     effect(() => {
       const theme = this.theme();
       document.documentElement.classList.toggle('dark', theme === 'dark');
       document.documentElement.classList.toggle('light', theme === 'light');
-      localStorage.setItem(STORAGE_KEY, theme);
     });
   }
 
   toggle(): void {
-    this.theme.update((t) => (t === 'dark' ? 'light' : 'dark'));
+    this.set(this.theme() === 'dark' ? 'light' : 'dark');
   }
 
   set(theme: Theme): void {
-    this.theme.set(theme);
+    this.chosenTheme.set(theme);
+    localStorage.setItem(STORAGE_KEY, theme);
   }
 }

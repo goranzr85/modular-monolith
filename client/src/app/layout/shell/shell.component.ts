@@ -1,31 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { IsActiveMatchOptions, NavigationEnd, Params, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { EMPTY, catchError, filter, map, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { PERMISSIONS } from '../../core/auth/permissions';
-import { ORDERS_TO_SHIP } from '../../features/orders/data/orders.models';
 import { PaymentsService } from '../../features/payments/data/payments.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
-
-interface NavItem {
-  label: string;
-  path: string;
-  queryParams?: Params;
-  permissions: readonly string[];
-}
+import { CONSOLE_AREAS, FAILED_REFUNDS_PATH } from '../console-areas';
 
 const SAME_AREA: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' };
-
-const FAILED_REFUNDS = '/console/refunds';
-
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Catalog', path: '/console/catalog', permissions: [PERMISSIONS.catalog.create, PERMISSIONS.catalog.update] },
-  { label: 'Customers', path: '/console/customers', permissions: [PERMISSIONS.customer.view] },
-  { label: 'Orders', path: '/console/orders', queryParams: ORDERS_TO_SHIP, permissions: [PERMISSIONS.order.view] },
-  { label: 'Failed refunds', path: FAILED_REFUNDS, permissions: [PERMISSIONS.payment.view] },
-  { label: 'Warehouse', path: '/console/warehouse', permissions: [PERMISSIONS.warehouse.update] },
-];
 
 @Component({
   selector: 'app-shell',
@@ -48,7 +31,7 @@ const NAV_ITEMS: NavItem[] = [
                 routerLinkActive="bg-accent-soft text-accent"
                 class="rounded-md px-3 py-1.5 text-sm font-medium text-text-muted hover:text-text hover:bg-bg transition-colors"
               >
-                {{ item.label }}
+                {{ item.title }}
                 @if (item.path === failedRefundsPath && failedRefunds()) {
                   <span class="ml-1 rounded-full bg-danger px-1.5 text-xs text-white" data-testid="failed-refunds">{{ failedRefunds() }}</span>
                 }
@@ -83,7 +66,7 @@ export class ShellComponent {
   private readonly payments = inject(PaymentsService);
 
   protected readonly sameArea = SAME_AREA;
-  protected readonly failedRefundsPath = FAILED_REFUNDS;
+  protected readonly failedRefundsPath = FAILED_REFUNDS_PATH;
   protected readonly failedRefunds = toSignal(
     inject(Router).events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -100,5 +83,5 @@ export class ShellComponent {
     { initialValue: 0 },
   );
 
-  protected visibleNavItems = () => NAV_ITEMS.filter((item) => this.auth.hasAnyPermission(item.permissions));
+  protected visibleNavItems = () => CONSOLE_AREAS.filter((area) => this.auth.hasAnyPermission(area.permissions));
 }

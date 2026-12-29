@@ -15,11 +15,12 @@ export const routes: Routes = [
     path: '',
     component: StorefrontLayoutComponent,
     children: [
-      { path: '', component: ProductListComponent },
-      { path: 'products/:sku', component: ProductPageComponent },
-      { path: 'cart', component: CartPageComponent },
+      { path: '', title: 'Products', component: ProductListComponent },
+      { path: 'products/:sku', title: 'Product', component: ProductPageComponent },
+      { path: 'cart', title: 'Cart', component: CartPageComponent },
       {
         path: 'checkout',
+        title: 'Checkout',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.customer.own },
         loadComponent: () =>
@@ -27,12 +28,14 @@ export const routes: Routes = [
       },
       {
         path: 'orders',
+        title: 'My orders',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.order.own },
         loadComponent: () => import('./features/storefront/my-orders/my-orders.component').then((m) => m.MyOrdersComponent),
       },
       {
         path: 'orders/:id',
+        title: 'Order',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.order.own },
         loadComponent: () => import('./features/storefront/order-page/order-page.component').then((m) => m.OrderPageComponent),
@@ -65,6 +68,7 @@ export const routes: Routes = [
       },
       {
         path: 'refunds',
+        title: 'Failed refunds',
         canActivate: [authGuard],
         data: { permission: PERMISSIONS.payment.view },
         loadComponent: () =>
@@ -72,13 +76,11 @@ export const routes: Routes = [
       },
       {
         path: 'warehouse',
-        canActivate: [authGuard],
-        data: { permission: PERMISSIONS.warehouse.update },
         loadChildren: () => import('./features/warehouse/warehouse.routes').then((m) => m.WAREHOUSE_ROUTES),
       },
     ],
   },
 
-  { path: 'forbidden', component: ForbiddenComponent },
-  { path: '**', component: NotFoundComponent },
+  { path: 'forbidden', title: 'No access', component: ForbiddenComponent },
+  { path: '**', title: 'Page not found', component: NotFoundComponent },
 ];
