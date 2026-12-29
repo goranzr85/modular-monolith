@@ -41,6 +41,7 @@ and `http://localhost:8080` for Keycloak — update if your local ports differ.
 ```bash
 npm run build       # production build, output in dist/client
 npm test            # Vitest unit tests (-- --watch=false for one run)
+npm run lint        # ESLint, templates included; CI runs it too
 npm run format      # format with Prettier; CI runs format:check
 ```
 

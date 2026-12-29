@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { EMPTY, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
+import { EMPTY, catchError, startWith, switchMap, tap } from 'rxjs';
 import { extractErrorMessage } from '../../../core/models/problem-details';
 import { BannerComponent } from '../../../shared/ui/banner/banner.component';
 import { PaginationComponent } from '../../../shared/ui/pagination/pagination.component';
