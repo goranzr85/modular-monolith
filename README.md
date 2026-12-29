@@ -119,4 +119,3 @@ The plan for finishing the shop, with every decision and the order of work, is i
 
 * [x] Frontend unit tests
 * [x] Architectural boundary enforcement using **ArchUnitNET**
-* [ ] Structured logging via **Serilog**
