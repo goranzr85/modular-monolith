@@ -130,7 +130,7 @@ paid order, and `/console/refunds` lists failed refunds, with their count in the
 
 The console menu opens `/console/orders?state=Paid`, oldest first: the orders that wait
 for a shipment. The filter lives in the address, and without `state` the list shows every
-order, newest first. "Confirm shipment" on the order ships it with one click. When someone
+order, newest first. "View orders" on a customer adds `customerId` to the address. "Confirm shipment" on the order ships it with one click. When someone
 canceled it first, the answer is 409 and the page loads the current state.
 
 ## Notable constraints inherited from the backend

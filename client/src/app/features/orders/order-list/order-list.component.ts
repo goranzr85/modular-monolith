@@ -20,6 +20,13 @@ import { OrdersService } from '../data/orders.service';
       <div class="mt-4"><app-banner kind="error" [message]="msg" /></div>
     }
 
+    @if (customerId()) {
+      <p class="mt-2 text-sm text-text-muted">
+        Showing the orders of one customer.
+        <a [routerLink]="[]" [queryParams]="{ customerId: null }" queryParamsHandling="merge" class="ml-2 font-medium text-accent hover:text-accent-hover">Show all customers</a>
+      </p>
+    }
+
     <div class="mt-4 flex flex-wrap gap-3">
       <input type="search" class="app-input max-w-sm" aria-label="Search orders" placeholder="Search by order number or recipient" (input)="find($event)" />
       <select class="app-input max-w-48" aria-label="Order state" (change)="filter($event)">
@@ -77,21 +84,28 @@ export class OrderListComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly state = input(null, { transform: (value: unknown): OrderState | null => ORDER_STATES.find((state) => state === value) ?? null });
+  readonly customerId = input<string>();
 
   protected readonly states = ORDER_STATES;
   protected readonly labels = ORDER_STATE_LABELS;
-  protected readonly page = linkedSignal({ source: this.state, computation: () => 1 });
+  protected readonly page = linkedSignal({ source: () => ({ state: this.state(), customerId: this.customerId() }), computation: () => 1 });
   protected readonly pageSize = signal(20);
   protected readonly search = signal('');
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly orders = toSignal(
     toObservable(
-      computed(() => ({ page: this.page(), pageSize: this.pageSize(), search: this.search(), state: this.state() })),
+      computed(() => ({
+        page: this.page(),
+        pageSize: this.pageSize(),
+        search: this.search(),
+        state: this.state(),
+        customerId: this.customerId() || null,
+      })),
     ).pipe(
       tap(() => this.errorMessage.set(null)),
       switchMap((q) =>
-        this.ordersService.list(q.page, q.pageSize, q.search, q.state).pipe(
+        this.ordersService.list(q.page, q.pageSize, q.search, q.state, q.customerId).pipe(
           catchError((error) => {
             this.errorMessage.set(extractErrorMessage(error));
             return EMPTY;
@@ -108,6 +122,6 @@ export class OrderListComponent {
 
   protected filter(event: Event): void {
     const state = (event.target as HTMLSelectElement).value || null;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { state } });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { state }, queryParamsHandling: 'merge' });
   }
 }
